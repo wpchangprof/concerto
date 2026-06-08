@@ -22,16 +22,18 @@
 
         .admin-panel-content { display: none; animation: fadeIn 0.3s ease; }
         
-        /* 🔒 密碼輸入區塊設計 */
+        /* 🔒 密碼驗證專用區塊 */
         .lock-area { display: flex; flex-direction: column; gap: 10px; }
-        .btn-lock { background: var(--accent-red); color: white; border: none; padding: 15px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(184, 92, 92, 0.15); transition: opacity 0.2s; }
+        .btn-lock { background: var(--accent-red); color: white; border: none; padding: 15px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(184, 92, 92, 0.15); }
         .btn-lock:hover { background: #9c4b4b; }
         
-        /* 👁️ 密碼遮罩輸入框樣式 */
-        .password-box-wrapper { display: none; background: #faf8f5; border: 1px solid var(--border-color); border-radius: 12px; padding: 15px; box-sizing: border-box; flex-direction: column; gap: 10px; animation: fadeIn 0.2s ease; }
-        .pwd-input-field { padding: 12px; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 16px; text-align: center; outline: none; box-sizing: border-box; width: 100%; letter-spacing: 6px; font-weight: bold; }
+        /* 👁️ 網頁內嵌密碼外殼 (全面採用 password 遮罩) */
+        .password-box-wrapper { display: none; background: #faf8f5; border: 1px solid var(--border-color); border-radius: 12px; padding: 18px; box-sizing: border-box; flex-direction: column; gap: 12px; animation: fadeIn 0.2s ease; }
+        .pwd-title { font-size: 14px; font-weight: bold; color: var(--text-dark); text-align: center; }
+        .pwd-input-field { padding: 12px; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 18px; text-align: center; outline: none; box-sizing: border-box; width: 100%; letter-spacing: 8px; font-weight: bold; background: white; }
         .pwd-input-field:focus { border-color: var(--accent-red); }
-        .pwd-btn-submit { background: #4a7c59; color: white; border: none; padding: 10px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+        .pwd-btn-submit { background: #4a7c59; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+        .pwd-btn-submit:hover { background: #3b6347; }
         
         .btn-logout { font-size: 12px; color: var(--accent-red); background: none; border: none; cursor: pointer; text-decoration: underline; margin-top: 15px; font-weight: bold; width: 100%; text-align: center; display: block; }
         .btn-back-home { display: block; text-align: center; margin-top: 25px; text-decoration: none; color: var(--text-muted); font-size: 13px; font-weight: bold; }
@@ -49,13 +51,14 @@
         </div>
 
         <div id="lockArea" class="lock-area">
-            <button id="lockBtn" class="btn-lock" onclick="showPasswordInput()">
+            <button id="lockBtn" class="btn-lock" onclick="openSecretInputRow()">
                 <span>🔒 點擊解鎖密碼，開啟行政管理功能</span>
             </button>
             
             <div id="passwordBoxWrapper" class="password-box-wrapper">
-                <input type="password" id="adminPwdInput" class="pwd-input-field" placeholder="請輸入核權密碼" onkeyup="if(event.key==='Enter') verifyAdminPassword()">
-                <button class="pwd-btn-submit" onclick="verifyAdminPassword()">🔑 送出確認解鎖</button>
+                <div class="pwd-title">🔑 請輸入行政櫃檯專屬管理密碼</div>
+                <input type="password" id="realHiddenPwdInput" class="pwd-input-field" placeholder="••••••" onkeyup="if(event.key==='Enter') doMasterAuthentication()">
+                <button class="pwd-btn-submit" onclick="doMasterAuthentication()">確認解鎖後台</button>
             </div>
         </div>
 
@@ -88,37 +91,41 @@
     </div>
 
     <script>
-        // 🎯 修正核心需求 2：精準修改管理員密碼為 888999
-        const ADMIN_PASSWORD = "888999"; 
+        // 🎯 核心密碼鎖定：888999
+        const MASTER_KEY = "888999"; 
 
         window.onload = function() {
-            const isAuthed = sessionStorage.getItem('admin_authenticated');
-            if (isAuthed === 'true') {
+            // 每次重新整理網頁時，檢查是否有過期或已認證
+            if (sessionStorage.getItem('admin_authenticated') === 'true') {
                 showAdminPanel(true);
+            } else {
+                showAdminPanel(false);
             }
         };
 
-        // 點擊原解鎖鈕後，轉為展開輸入密碼框
-        function showPasswordInput() {
+        // 點擊大紅色按鈕時，優雅滑出密碼框
+        function openSecretInputRow() {
             document.getElementById('lockBtn').style.display = 'none';
             const wrapper = document.getElementById('passwordBoxWrapper');
             wrapper.style.display = 'flex';
             
-            // 自動聚焦到密碼框，方便行政直接打字
-            document.getElementById('adminPwdInput').focus();
+            // 讓焦點直接落入密碼框內，行政可立即打字
+            const inputField = document.getElementById('realHiddenPwdInput');
+            inputField.value = "";
+            inputField.focus();
         }
 
-        // 驗證輸入的密碼
-        function verifyAdminPassword() {
-            const inputField = document.getElementById('adminPwdInput');
-            const input = inputField.value;
+        // 進行純黑點遮罩密碼驗證
+        function doMasterAuthentication() {
+            const inputField = document.getElementById('realHiddenPwdInput');
+            const userEntered = inputField.value.trim();
             
-            if (input.trim() === ADMIN_PASSWORD) {
+            if (userEntered === MASTER_KEY) {
                 sessionStorage.setItem('admin_authenticated', 'true');
                 showAdminPanel(true);
-                inputField.value = ""; // 清空欄位
+                inputField.value = ""; // 即刻清空
             } else {
-                alert("❌ 密碼錯誤！防護機制拒絕存取。");
+                alert("❌ 密碼有誤！防護機制已拒絕此次存取。");
                 inputField.value = "";
                 inputField.focus();
             }
@@ -142,7 +149,7 @@
         function logoutAdmin() {
             sessionStorage.removeItem('admin_authenticated');
             showAdminPanel(false);
-            alert("🔒 已安全鎖定。");
+            alert("🔒 後台系統已安全鎖定登出。");
         }
     </script>
 </body>
