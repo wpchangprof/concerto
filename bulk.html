@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>協奏曲音樂創意藝術中心 - CSV 大批資料匯入系統 🚀</title>
+    <style>
+        :root { --bg-wood: #f7f4ee; --text-dark: #222222; --text-muted: #7e7267; --accent-gold: #c39a6b; --border-color: #e5dfd5; }
+        body { font-family: "PingFang TC", sans-serif; background-color: var(--bg-wood); color: var(--text-dark); margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 650px; background: #ffffff; padding: 30px 25px; border-radius: 20px; box-shadow: 0 12px 40px rgba(126, 114, 103, 0.1); position: relative; border: 1px solid var(--border-color); }
+        .logo-area { text-align: center; background: linear-gradient(135deg, #fdfbf7 0%, #eae3d2 100%); padding: 20px; border-radius: 14px; border: 1px solid var(--border-color); margin-bottom: 25px; }
+        .logo-title { font-size: 22px; font-weight: 800; color: #111; }
+        
+        .main-tabs { display: flex; background: #f0eae1; border-radius: 12px; padding: 4px; margin-bottom: 20px; }
+        .main-tab-btn { flex: 1; padding: 12px; background: none; border: none; font-size: 15px; font-weight: 700; color: var(--text-muted); cursor: pointer; border-radius: 8px; }
+        .main-tab-btn.active { background: #ffffff; color: var(--text-dark); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .main-tab-content { display: none; }
+        .main-tab-content.active { display: block; }
+
+        .csv-textarea { width: 100%; height: 180px; font-family: monospace; font-size: 13px; padding: 12px; border: 1.5px solid var(--border-color); border-radius: 8px; box-sizing: border-box; resize: vertical; background: #fafafa; }
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; color: white; margin-top: 15px; }
+        .btn-student { background: #5a876e; box-shadow: 0 4px 12px rgba(90,135,110,0.2); }
+        .btn-teacher { background: #c39a6b; box-shadow: 0 4px 12px rgba(195,154,107,0.2); }
+        
+        .tip-box { background: #fdfbf7; border-left: 4px solid var(--accent-gold); padding: 12px; margin-bottom: 15px; border-radius: 0 8px 8px 0; font-size: 13px; line-height: 1.5; color: #555; }
+        .loading-overlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.9); border-radius: 20px; justify-content: center; align-items: center; font-weight: bold; font-size: 16px; z-index: 10; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="loading-overlay" id="loadingOverlay">🥁 正在大批注入雲端資料庫，請稍後...</div>
+
+        <div class="logo-area">
+            <div class="logo-title">協奏曲音樂藝術中心</div>
+            <div style="font-size:14px; font-weight:bold; color:var(--text-muted); margin-top:5px;">🚀 CSV / Excel 大批快速匯入系統</div>
+        </div>
+
+        <div class="main-tabs">
+            <button class="main-tab-btn active" id="tabBtnStudent" onclick="switchTab('student')">🧒 大批匯入學生</button>
+            <button class="main-tab-btn" id="tabBtnTeacher" onclick="switchTab('teacher')">👩‍🏫 大批匯入老師</button>
+        </div>
+
+        <div id="contentStudent" class="main-tab-content active">
+            <div class="tip-box">
+                <strong>💡 學生 CSV 格式說明：</strong><br>
+                請在 Excel 整理好以下 5 個欄位，<strong>不留標頭檔(不要複製第一欄名稱)</strong>，直接選取複製並貼在下方：<br>
+                <code>學生姓名,生日(YYYY/MM/DD),家長手機,老師代號,分校區</code><br>
+                <small style="color: #b85c5c;">範例：張小明,2016/05/12,0911222333,T01,府中校區</small>
+            </div>
+            <textarea id="studentCsvText" class="csv-textarea" placeholder="王小明,2015/05/20,0912345678,T01,府中校區&#10;李小華,2014/11/02,0987654321,T02,板橋校區"></textarea>
+            <button class="btn btn-student" onclick="importStudentCsv()">執行大批學生匯入</button>
+        </div>
+
+        <div id="contentTeacher" class="main-tab-content">
+            <div class="tip-box">
+                <strong>💡 老師 CSV 格式說明：</strong><br>
+                請在 Excel 整理好以下 3 個欄位，<strong>不留標頭檔</strong>，直接選取複製並貼在下方：<br>
+                <code>老師代號,老師姓名,授課分校</code><br>
+                <small style="color: #b85c5c;">範例：T03,王老師,府中校區</small>
+            </div>
+            <textarea id="teacherCsvText" class="csv-textarea" placeholder="T03,王老師,府中校區&#10;T04,陳老師,板橋校區"></textarea>
+            <button class="btn btn-teacher" onclick="importTeacherCsv()">執行大批老師匯入</button>
+        </div>
+    </div>
+
+    <script>
+        const BASE_API = "https://sheetdb.io/api/v1/i74g5gwqvxrtx";
+
+        function showLoading(status) { document.getElementById('loadingOverlay').style.display = status ? 'flex' : 'none'; }
+        
+        function switchTab(type) {
+            document.querySelectorAll('.main-tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.main-tab-btn').forEach(b => b.classList.remove('active'));
+            if(type === 'student') {
+                document.getElementById('contentStudent').classList.add('active');
+                document.getElementById('tabBtnStudent').classList.add('active');
+            } else {
+                document.getElementById('contentTeacher').classList.add('active');
+                document.getElementById('tabBtnTeacher').classList.add('active');
+            }
+        }
+
+        // 🎵 大批匯入成功專用：華麗氣勢的連續上升慶賀和弦
+        function playBulkSuccessSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const notes = [523.3, 659.3, 784.0, 1046.5]; // Do, Mi, Sol, 高音 Do
+                notes.forEach((freq, index) => {
+                    setTimeout(() => {
+                        let osc = ctx.createOscillator(), gain = ctx.createGain();
+                        osc.type = 'sine'; osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                        osc.connect(gain); gain.connect(ctx.destination);
+                        osc.start(); osc.stop(ctx.currentTime + 0.3);
+                    }, index * 100);
+                });
+            } catch(e) {}
+        }
+
+        // 處理學生 CSV
+        async function importStudentCsv() {
+            const text = document.getElementById('studentCsvText').value.trim();
+            if(!text) { alert("請先貼入 CSV 資料！"); return; }
+            
+            const lines = text.split('\n');
+            const finalData = [];
+
+            for(let line of lines) {
+                if(!line.trim()) continue;
+                const cols = line.split(',');
+                if(cols.length < 5) { alert(`⚠️ 資料列格式不全：${line}`); return; }
+                
+                const name = cols[0].trim();
+                const bday = cols[1].trim().replace(/-/g, "/"); // 標準化日期格式
+                const phone = cols[2].trim().replace(/\D/g, ""); // 純數字手機
+                const tId = cols[3].trim();
+                const campus = cols[4].trim();
+
+                finalData.push({
+                    student_id: name + bday, // 自動組合大清洗比對使用的 ID Key
+                    student_name: name,
+                    birthday: bday,
+                    parent_phone: phone,
+                    teacher_id: tId,
+                    campus: campus
+                });
+            }
+
+            if(finalData.length === 0) return;
+            showLoading(true);
+
+            try {
+                await fetch(`${BASE_API}?sheet=Students`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: finalData })
+                });
+                showLoading(false);
+                playBulkSuccessSound(); // 🔊 播音效
+                alert(`🎉 恭喜！已成功將 ${finalData.length} 筆學生名單大批匯入雲端試算表！`);
+                document.getElementById('studentCsvText').value = "";
+            } catch(e) {
+                alert("匯入失敗，請檢查網路連線或 SheetDB 流量。");
+                showLoading(false);
+            }
+        }
+
+        // 處理老師 CSV
+        async function importTeacherCsv() {
+            const text = document.getElementById('teacherCsvText').value.trim();
+            if(!text) { alert("請先貼入 CSV 資料！"); return; }
+            
+            const lines = text.split('\n');
+            const finalData = [];
+
+            for(let line of lines) {
+                if(!line.trim()) continue;
+                const cols = line.split(',');
+                if(cols.length < 3) { alert(`⚠️ 資料列格式不全：${line}`); return; }
+
+                finalData.push({
+                    teacher_id: cols[0].trim(),
+                    teacher_name: cols[1].trim(),
+                    campus: cols[2].trim(),
+                    status: "在職"
+                });
+            }
+
+            if(finalData.length === 0) return;
+            showLoading(true);
+
+            try {
+                await fetch(`${BASE_API}?sheet=Teachers`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: finalData })
+                });
+                showLoading(false);
+                playBulkSuccessSound(); // 🔊 播音效
+                alert(`🎉 恭喜！已成功將 ${finalData.length} 筆導師名單大批匯入雲端試算表！`);
+                document.getElementById('teacherCsvText').value = "";
+            } catch(e) {
+                alert("匯入失敗，請檢查網路連線。");
+                showLoading(false);
+            }
+        }
+    </script>
+</body>
+</html>

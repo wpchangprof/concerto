@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>協奏曲音樂創意藝術中心 - 校區點數排行榜 🏆</title>
+    <style>
+        :root { --bg-wood: #f7f4ee; --text-dark: #222222; --text-muted: #7e7267; --accent-gold: #c5a059; --accent-red: #b85c5c; --border-color: #e5dfd5; }
+        body { font-family: "PingFang TC", sans-serif; background-color: var(--bg-wood); color: var(--text-dark); margin: 0; padding: 20px 16px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 600px; background: #ffffff; padding: 25px 20px; border-radius: 20px; box-shadow: 0 12px 40px rgba(126, 114, 103, 0.1); border: 1px solid var(--border-color); position: relative; }
+        
+        .header-area { text-align: center; margin-bottom: 25px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
+        .title { font-size: 22px; font-weight: 800; color: var(--accent-red); }
+        .subtitle { font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+
+        .form-group { margin-bottom: 20px; background: #fdfbf7; padding: 15px; border-radius: 12px; border: 1px solid var(--border-color); }
+        .form-label { display: block; font-size: 15px; font-weight: 700; margin-bottom: 8px; color: var(--text-dark); }
+        .select-field { width: 100%; padding: 12px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 16px; outline: none; box-sizing: border-box; background: white; cursor: pointer; font-weight: bold; }
+        .select-field:focus { border-color: var(--accent-red); }
+
+        .rank-list { margin-top: 15px; }
+        .rank-item { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #f7f4ee; border-radius: 10px; transition: background 0.2s; }
+        .rank-item:hover { background-color: #fdfcf9; }
+        
+        .rank-left { display: flex; align-items: center; gap: 15px; }
+        .rank-number { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-weight: 800; font-size: 14px; background: #eee; color: #666; }
+        
+        /* 前三名特別金銀銅樣式 */
+        .rank-1 .rank-number { background: #ffd700; color: #5c4308; font-size: 16px; }
+        .rank-2 .rank-number { background: #c0c0c0; color: #434343; }
+        .rank-3 .rank-number { background: #cd7f32; color: #fff; }
+        
+        .student-info { display: flex; flex-direction: column; }
+        .student-name { font-weight: 700; font-size: 16px; color: var(--text-dark); }
+        .student-id { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        
+        .rank-right { text-align: right; }
+        .points-badge { background: #fdf2f2; color: var(--accent-red); font-weight: 800; font-size: 16px; padding: 6px 12px; border-radius: 20px; border: 1px solid #fecaca; }
+
+        .no-data { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 15px; }
+        .btn-back { display: inline-block; margin-top: 20px; text-decoration: none; color: var(--text-muted); font-size: 14px; font-weight: bold; }
+        .btn-back:hover { color: var(--accent-red); }
+
+        .loading-overlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.9); border-radius: 20px; justify-content: center; align-items: center; font-weight: bold; color: var(--text-dark); z-index: 100; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="loading-overlay" id="loadingOverlay">⏳ 正在與雲端同步排行數據中...</div>
+
+        <div class="header-area">
+            <div class="title">🏆 校區學生點數榮譽排行榜</div>
+            <div class="subtitle">協奏曲音樂創意藝術中心 - 即時前十名大富翁查詢</div>
+        </div>
+
+        <div class="form-group">
+            <label class="select-field-label form-label">📍 請選擇要檢視的校區：</label>
+            <select id="campusSelect" class="select-field" onchange="renderRanking()">
+                <option value="">-- 請選擇校區 --</option>
+            </select>
+        </div>
+
+        <div id="rankingContainer" class="rank-list">
+            <div class="no-data">💡 請先在上方選擇校區以顯示排行榜。</div>
+        </div>
+
+        <div style="text-align: center;">
+            <a href="index.html" class="btn-back">⬅️ 返回行政首頁</a>
+        </div>
+    </div>
+
+    <script>
+        const BASE_API = "https://sheetdb.io/api/v1/i74g5gwqvxrtx";
+        let logsCache = [];
+        let campusData = {}; // 結構： { "板橋校區": { "劉德華20241216": 190, "王小名20200516": 15 }, ... }
+
+        window.onload = async function() {
+            await loadLogsData();
+        };
+
+        async function loadLogsData() {
+            showOverlay(true, "⏳ 正在分析全校區點數流水帳...");
+            try {
+                const res = await fetch(`${BASE_API}?sheet=PointLogs`);
+                logsCache = await res.json();
+                
+                campusData = {};
+                
+                // 遍歷所有流水帳紀錄進行統計
+                logsCache.forEach(log => {
+                    const id = log.student_id;
+                    if (!id) return;
+
+                    const amt = parseInt(log.amount, 10) || 0;
+                    // 如果校區沒填，預設為 "板橋校區"
+                    let campus = log.campus ? log.campus.trim() : "板橋校區";
+                    if (campus === "" || campus === "未指定") campus = "板橋校區";
+
+                    // 初始化校區
+                    if (!campusData[campus]) {
+                        campusData[campus] = {};
+                    }
+                    
+                    // 初始化學生在該校區的點數加總
+                    if (!campusData[campus][id]) {
+                        campusData[campus][id] = 0;
+                    }
+                    campusData[campus][id] += amt;
+                });
+
+                // 動態生成下拉選單選項
+                const select = document.getElementById('campusSelect');
+                select.innerHTML = '<option value="">-- 請選擇校區 --</option>'; // 清空
+                
+                const campuses = Object.keys(campusData).sort();
+                campuses.forEach(cp => {
+                    const opt = document.createElement('option');
+                    opt.value = cp;
+                    opt.innerText = cp;
+                    select.appendChild(opt);
+                });
+
+                // 如果只有一個校區就預選
+                if(campuses.length === 1) {
+                    select.value = campuses[0];
+                    renderRanking();
+                }
+
+            } catch(e) {
+                alert("❌ 無法與雲端通訊，排行榜載入失敗！");
+            } finally {
+                showOverlay(false);
+            }
+        }
+
+        function showOverlay(status, text = "") {
+            const overlay = document.getElementById('loadingOverlay');
+            if(text) overlay.innerText = text;
+            overlay.style.display = status ? 'flex' : 'none';
+        }
+
+        // 智慧型名字切除器：把 "劉德華20241216" 切成 "劉德華"
+        function extractPureName(idString) {
+            if (!idString) return "未命名";
+            return idString.toString().replace(/[0-9]/g, '');
+        }
+
+        // 計算並渲染該校區的前 10 名
+        function renderRanking() {
+            const selectedCampus = document.getElementById('campusSelect').value;
+            const container = document.getElementById('rankingContainer');
+            container.innerHTML = "";
+
+            if (!selectedCampus) {
+                container.innerHTML = `<div class="no-data">💡 請先在上方選擇校區以顯示排行榜。</div>`;
+                return;
+            }
+
+            const studentsInCampus = campusData[selectedCampus] || {};
+            
+            // 轉換為陣列以便排序
+            let sortedList = [];
+            for (let id in studentsInCampus) {
+                sortedList.push({
+                    student_id: id,
+                    pureName: extractPureName(id),
+                    totalPoints: studentsInCampus[id]
+                });
+            }
+
+            // 依據點數由高到低排序
+            sortedList.sort((a, b) => b.totalPoints - a.totalPoints);
+
+            // 只取前 10 名
+            const top10 = sortedList.slice(0, 10);
+
+            if (top10.length === 0) {
+                container.innerHTML = `<div class="no-data">💨 該校區目前沒有任何點數發放紀錄。</div>`;
+                return;
+            }
+
+            // 開始渲染清單
+            top10.forEach((student, index) => {
+                const rankNum = index + 1;
+                
+                // 判斷前三名給予特別獎牌樣式
+                let rankClass = "rank-item";
+                if (rankNum === 1) rankClass += " rank-1";
+                if (rankNum === 2) rankClass += " rank-2";
+                if (rankNum === 3) rankClass += " rank-3";
+
+                const itemDiv = document.createElement('div');
+                itemDiv.className = rankClass;
+                itemDiv.innerHTML = `
+                    <div class="rank-left">
+                        <div class="rank-number">${rankNum}</div>
+                        <div class="student-info">
+                            <span class="student-name">${student.pureName} 小朋友</span>
+                            <span class="student-id">識別碼: ${student.student_id}</span>
+                        </div>
+                    </div>
+                    <div class="rank-right">
+                        <span class="points-badge">${student.totalPoints} 點</span>
+                    </div>
+                `;
+                container.appendChild(itemDiv);
+            });
+        }
+    </script>
+	<a href="admin.html" ...>⬅️ 返回行政管理中心</a>
+</body>
+</html>

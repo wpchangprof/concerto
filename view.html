@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>協奏曲音樂創意藝術中心 - 我的音樂榮譽榜 ✨</title>
+    <style>
+        :root { --bg-wood: #f7f4ee; --text-dark: #222222; --text-muted: #7e7267; --accent-gold: #c39a6b; --accent-darkgold: #a67c4e; --border-color: #e5dfd5; }
+        body { font-family: "PingFang TC", sans-serif; background-color: var(--bg-wood); color: var(--text-dark); margin: 0; padding: 24px 16px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 440px; background: #ffffff; padding: 30px 20px; border-radius: 20px; box-shadow: 0 12px 40px rgba(126, 114, 103, 0.1); text-align: center; position: relative; border: 1px solid var(--border-color); }
+        
+        /* 🪵 木質立體招牌與中心理念 */
+        .logo-area { text-align: center; background: linear-gradient(135deg, #fdfbf7 0%, #eae3d2 100%); padding: 22px 16px; border-radius: 14px; box-shadow: 0 4px 15px rgba(126,114,103,0.1); border: 1px solid var(--border-color); margin-bottom: 20px; }
+        .logo-title { font-size: 22px; font-weight: 800; color: #111; letter-spacing: 1px; }
+        .center-mission { font-size: 12px; color: #4a423a; text-align: justify; line-height: 1.6; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-color); font-weight: 500; }
+
+        h2 { margin: 0; font-size: 24px; font-weight: 700; }
+        .subtitle { color: var(--text-muted); font-size: 13px; margin-top: 4px; font-weight: bold; }
+
+        .score-display { background: var(--text-dark); color: #ffffff; padding: 24px 20px; border-radius: 16px; margin: 20px 0; box-shadow: 0 10px 25px rgba(34,34,34,0.15); }
+        .score-title { font-size: 12px; color: var(--accent-gold); letter-spacing: 2px; font-weight: 700; }
+        .score-number { font-size: 72px; font-weight: 800; line-height: 1; margin-top: 10px; font-family: 'Times New Roman', serif; }
+
+        .tabs { display: flex; border-bottom: 2px solid var(--border-color); margin: 25px 0 15px 0; }
+        .tab-btn { flex: 1; padding: 12px; background: none; border: none; font-size: 14px; font-weight: 700; color: var(--text-muted); cursor: pointer; }
+        .tab-btn.active { color: var(--text-dark); border-bottom: 2px solid var(--text-dark); margin-bottom: -2px; }
+        .tab-content { display: none; text-align: left; }
+        .tab-content.active { display: block; }
+
+        /* 雙排獎品櫥窗 */
+        .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; max-height: 420px; overflow-y: auto; }
+        .product-card { background: #ffffff; border: 1px solid var(--border-color); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 3px 8px rgba(0,0,0,0.02); }
+        .prod-img-wrapper { width: 100%; aspect-ratio: 1 / 1; background: var(--bg-wood); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .prod-img { width: 100%; height: 100%; object-fit: cover; }
+        .prod-img-fallback { font-size: 28px; color: var(--accent-gold); }
+        .prod-body { padding: 12px; display: flex; flex-direction: column; flex-grow: 1; justify-content: space-between; }
+        .prod-name { font-weight: 700; color: var(--text-dark); font-size: 14px; height: 38px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .prod-meta { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; font-size: 13px; }
+        .prod-cost { color: var(--accent-darkgold); font-weight: 800; }
+        .prod-stock { color: var(--text-muted); font-size: 11px; }
+        .btn-redeem { width: 100%; background: var(--text-dark); color: white; border: none; padding: 8px 0; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .btn-redeem:disabled { background: #e5dfd5 !important; color: #b5ae9f; cursor: not-allowed; }
+
+        .history-list { list-style: none; padding: 0; margin: 0; max-height: 400px; overflow-y: auto; }
+        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border-color); font-size: 14px; }
+        .hist-reason { color: var(--text-dark); font-weight: 600; }
+        .hist-time { color: var(--text-muted); font-size: 11px; }
+        .hist-change { font-weight: 700; font-family: 'Times New Roman', serif; }
+        .plus { color: #5a876e; } .minus { color: #b85c5c; }
+        .loading { color: var(--text-muted); font-weight: 600; font-size: 15px; margin: 40px 0; }
+        .loading-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(247,244,238,0.9); justify-content: center; align-items: center; font-weight: bold; color: var(--text-dark); z-index: 100; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="loading-overlay" id="loadingOverlay">🎼 雲端兌換確認中...</div>
+
+        <div class="logo-area">
+            <div class="logo-title">協奏曲音樂創意藝術中心</div>
+            <div class="center-mission">
+                <strong>中心目標：</strong>協奏曲成立的初衷，是期盼能藉由音樂，不分年齡的浸潤每位愛樂者的心，於是有了許多社群平台，期待能讓大家感受到，音樂不再只侷限於音樂廳或是制式艱深的理論，而是能帶給大家更多歡樂與感動。
+            </div>
+        </div>
+
+        <div id="loadingText" class="loading">🎻 音樂能量同步中...</div>
+
+        <div id="appContent" style="display: none;">
+            <h2 id="studentName">同學</h2>
+            <div class="subtitle" id="studentIdTag">校區: -- | 家長手機: --</div>
+            
+            <div class="score-display">
+                <div class="score-title">✨ 目前累積音樂音符 ✨</div>
+                <div class="score-number" id="totalPoints">0</div>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('shopTab', this)">🎁 點數換獎品</button>
+                <button class="tab-btn" onclick="switchTab('logTab', this)">🎵 音符成長日誌</button>
+            </div>
+
+            <div id="shopTab" class="tab-content active">
+                <div class="shop-grid" id="shopGrid"></div>
+            </div>
+
+            <div id="logTab" class="tab-content">
+                <ul class="history-list" id="historyList"></ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_API = "https://sheetdb.io/api/v1/i74g5gwqvxrtx";
+        const urlParams = new URLSearchParams(window.location.search);
+        const currentStudentId = urlParams.get('sid'); // 格式為 姓名+西元生日
+
+        let studentTotalPoints = 0;
+        let studentCampus = "";
+        let shopItems = [];
+        let myLogs = [];
+
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        async function initPage() {
+            if(!currentStudentId) {
+                document.getElementById('loadingText').innerText = "❌ 請使用專屬學號連結開啟";
+                return;
+            }
+            await reloadCloudData();
+            document.getElementById('loadingText').style.display = 'none';
+            document.getElementById('appContent').style.display = 'block';
+        }
+
+        async function reloadCloudData() {
+            try {
+                const [resStud, resLogs, resShop] = await Promise.all([
+                    fetch(`${BASE_API}?sheet=Students`),
+                    fetch(`${BASE_API}?sheet=PointLogs`),
+                    fetch(`${BASE_API}?sheet=Shop`)
+                ]);
+                const students = await resStud.json();
+                const logs = await resLogs.json();
+                shopItems = await resShop.json();
+
+                const student = students.find(s => s.student_id === currentStudentId);
+                if(!student) {
+                    document.getElementById('loadingText').innerText = "❌ 找不到您的音符名冊資料";
+                    return;
+                }
+
+                studentCampus = student.campus;
+                document.getElementById('studentName').innerText = `${student.student_name} 同學`;
+                document.getElementById('studentIdTag').innerText = `校區: ${student.campus} | 聯絡電話: ${student.parent_phone || '無'}`;
+
+                studentTotalPoints = 0;
+                myLogs = [];
+                logs.forEach(log => {
+                    if(log.student_id === currentStudentId) {
+                        studentTotalPoints += (parseInt(log.amount) || 0);
+                        myLogs.push(log);
+                    }
+                });
+                document.getElementById('totalPoints').innerText = studentTotalPoints;
+
+                renderLogs();
+                renderShop();
+            } catch (e) { document.getElementById('loadingText').innerText = "❌ 雲端連線失敗"; }
+        }
+
+        function renderLogs() {
+            const listEl = document.getElementById('historyList');
+            listEl.innerHTML = "";
+            [...myLogs].reverse().forEach(log => {
+                const amt = parseInt(log.amount) || 0;
+                const li = document.createElement('li');
+                li.className = 'history-item';
+                li.innerHTML = `<div><div class="hist-reason">${log.reason}</div><div class="hist-time">${log.time}</div></div>
+                                <span class="hist-change ${amt > 0 ? 'plus' : 'minus'}">${amt > 0 ? '+' : ''}${amt}</span>`;
+                listEl.appendChild(li);
+            });
+        }
+
+        function renderShop() {
+            const gridEl = document.getElementById('shopGrid');
+            gridEl.innerHTML = "";
+            
+            // 核心篩選：只抓出符合該學生「所屬校區」的獎品櫥窗
+            const campusItems = shopItems.filter(item => item.campus === studentCampus);
+
+            if(campusItems.length === 0) {
+                gridEl.innerHTML = "<p style='color:var(--text-muted); text-align:center; font-size:14px; grid-column:span 2; margin-top:20px;'>🎁 本校區獎品籌備中，敬請期待！</p>";
+                return;
+            }
+
+            campusItems.forEach(item => {
+                const cost = parseInt(item.cost) || 0;
+                const stock = parseInt(item.stock) || 0;
+                const canAfford = studentTotalPoints >= cost;
+                const hasStock = stock > 0;
+
+                const imgHTML = item.image && item.image.trim()
+                    ? `<img class="prod-img" src="${item.image}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="prod-img-fallback" style="display:none;">🎼</div>`
+                    : `<div class="prod-img-wrapper"><div class="prod-img-fallback">🎹</div></div>`;
+
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.innerHTML = `
+                    <div class="prod-img-wrapper">${imgHTML}</div>
+                    <div class="prod-body">
+                        <div class="prod-name">${item.item_name}</div>
+                        <div class="prod-meta"><span class="prod-cost">🎵 ${cost} P</span><span class="prod-stock">存貨: ${stock}</span></div>
+                        <button class="btn-redeem" ${(!canAfford || !hasStock) ? 'disabled' : ''} onclick="redeemItem('${item.item_id}', '${item.item_name}', ${cost}, ${stock})">
+                            ${!hasStock ? '已售罄' : (!canAfford ? '音符不足' : '點擊兌換')}
+                        </button>
+                    </div>`;
+                gridEl.appendChild(card);
+            });
+        }
+
+        async function redeemItem(itemId, itemName, cost, currentStock) {
+            if(!confirm(`確定要消耗 ${cost} 點音符兌換「${itemName}」嗎？`)) return;
+            document.getElementById('loadingOverlay').style.display = 'flex';
+            const now = new Date();
+            const timeStr = `${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+            
+            try {
+                await Promise.all([
+                    fetch(`${BASE_API}?sheet=PointLogs`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ data: [{ time: timeStr, student_id: currentStudentId, amount: -cost, reason: `[線上兌換] ${itemName}`, campus: studentCampus }] })
+                    }),
+                    fetch(`${BASE_API}/item_id/${itemId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ data: { stock: currentStock - 1 } })
+                    })
+                ]);
+                alert(`🎉 兌換成功！請向櫃檯老師領取【${itemName}】！`);
+                await reloadCloudData();
+            } catch (e) { alert("兌換處理失敗"); }
+            finally { document.getElementById('loadingOverlay').style.display = 'none'; }
+        }
+        initPage();
+    </script>
+</body>
+</html>

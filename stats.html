@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>協奏曲音樂創意藝術中心 - 月度點數財務統計表 📊</title>
+    <style>
+        :root { --bg-wood: #f7f4ee; --text-dark: #222222; --text-muted: #7e7267; --accent-gold: #c39a6b; --border-color: #e5dfd5; }
+        body { font-family: "PingFang TC", sans-serif; background-color: var(--bg-wood); color: var(--text-dark); margin: 0; padding: 20px 16px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 650px; background: #ffffff; padding: 25px 20px; border-radius: 20px; box-shadow: 0 12px 40px rgba(126, 114, 103, 0.1); border: 1px solid var(--border-color); position: relative; }
+        
+        .header-area { text-align: center; margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
+        .title { font-size: 20px; font-weight: 800; color: #111; }
+        .subtitle { font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+
+        .filter-box { display: flex; gap: 10px; align-items: center; justify-content: center; background: #fdfbf7; border: 1px solid var(--border-color); padding: 12px; border-radius: 12px; margin-bottom: 20px; }
+        .filter-label { font-size: 14px; font-weight: 700; color: var(--text-dark); }
+        .select-field { padding: 8px 12px; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 14px; outline: none; background: white; cursor: pointer; }
+
+        .summary-card { background: linear-gradient(135deg, #fdfbf7 0%, #eae3d2 100%); border: 1px solid var(--border-color); border-radius: 12px; padding: 15px; text-align: center; margin-bottom: 25px; }
+        .summary-num { font-size: 24px; font-weight: 800; color: #5a876e; margin-top: 5px; }
+
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .btn-export { background: #5a876e; color: white; border: none; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 8px rgba(90, 135, 110, 0.2); transition: background 0.2s; }
+        .btn-export:hover { background: #456854; }
+
+        .stats-table { width: 100%; border-collapse: collapse; margin-top: 5px; font-size: 14px; text-align: left; }
+        .stats-table th { background-color: var(--text-dark); color: white; padding: 12px 10px; font-weight: 600; }
+        .stats-table th:first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+        .stats-table th:last-child { border-top-right-radius: 8px; border-bottom-right-radius: 8px; text-align: right; }
+        .stats-table td { padding: 12px 10px; border-bottom: 1px solid var(--border-color); color: var(--text-dark); }
+        .stats-table td:last-child { text-align: right; font-weight: bold; color: #b85c5c; }
+        .stats-table tr:hover { background-color: #fcfbfa; }
+        
+        /* 🆕 姓名可點擊連結樣式 */
+        .teacher-link { color: #2563eb; text-decoration: underline; cursor: pointer; font-weight: bold; }
+        .teacher-link:hover { color: #1d4ed8; }
+
+        /* 🆕 明細區塊樣式 */
+        .detail-box { background: #fdfbf7; border: 1px solid var(--accent-gold); border-radius: 12px; padding: 15px; margin-top: 25px; display: none; }
+        .detail-title { font-size: 15px; font-weight: bold; color: var(--text-dark); margin: 0 0 12px 0; border-left: 4px solid #5a876e; padding-left: 8px; display: flex; justify-content: space-between; }
+        .detail-list { list-style: none; padding: 0; margin: 0; max-height: 300px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px; background: #fff; }
+        .detail-item { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; font-size: 13px; line-height: 1.5; }
+        .detail-item:last-child { border-bottom: none; }
+        .detail-time { color: var(--text-muted); font-size: 11px; margin-bottom: 2px; }
+        .detail-tag-plus { color: #5a876e; font-weight: bold; }
+        .detail-tag-minus { color: #b85c5c; font-weight: bold; }
+
+        .no-data { text-align: center; padding: 30px; color: var(--text-muted); font-style: italic; }
+        .loading-overlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.85); border-radius: 20px; justify-content: center; align-items: center; font-weight: bold; color: var(--text-dark); z-index: 10; }
+        .btn-refresh { background: var(--text-dark); color: white; border: none; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; margin-top: 15px; width: 100%; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="loading-overlay" id="loadingOverlay">📊 正在計算當月點數財務發放量...</div>
+
+        <div class="header-area">
+            <div class="title">📈 教師月度點數發放統計表</div>
+            <div class="subtitle">協奏曲音樂創意藝術中心 - 行政財務專用</div>
+        </div>
+
+        <div class="filter-box">
+            <span class="filter-label">選擇統計月份：</span>
+            <select id="yearSelect" class="select-field" onchange="calculateMonthlyStats()"></select>
+            <select id="monthSelect" class="select-field" onchange="calculateMonthlyStats()"></select>
+        </div>
+
+        <div class="summary-card">
+            <div style="font-size: 13px; font-weight: 700; color: var(--text-muted);">🎯 當月全校發放總點數</div>
+            <div class="summary-num" id="totalPointsSum">0 點</div>
+        </div>
+
+        <div>
+            <div class="section-header">
+                <h3 style="font-size: 15px; margin: 0; border-left: 4px solid var(--accent-gold); padding-left: 8px;">👩‍🏫 老師發放數據明細 <span style="font-size:11px; color:var(--text-muted); font-weight:normal;">(點擊姓名看流水帳)</span></h3>
+                <button class="btn-export" onclick="exportToCSV()">📥 匯出當月報表 (CSV)</button>
+            </div>
+            
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>老師姓名</th>
+                        <th>代號</th>
+                        <th>所屬校區</th>
+                        <th>發放次數</th>
+                        <th style="text-align: right;">發放總點數</th>
+                    </tr>
+                </thead>
+                <tbody id="statsTableBody">
+                    </tbody>
+            </table>
+        </div>
+
+        <div class="detail-box" id="teacherDetailBox">
+            <div class="detail-title">
+                <span id="detailTitleText">🔍 某某老師 - 當月發放流水帳</span>
+                <span style="font-size: 12px; color: #b85c5c; cursor: pointer;" onclick="document.getElementById('teacherDetailBox').style.display='none'">關閉 ✖</span>
+            </div>
+            <ul class="detail-list" id="detailList">
+                </ul>
+        </div>
+
+        <button class="btn-refresh" onclick="loadDataAndCalculate()">🔄 重新載入最新雲端數據</button>
+    </div>
+
+    <script>
+        const BASE_API = "https://sheetdb.io/api/v1/i74g5gwqvxrtx";
+        let logsCache = [];
+        let teachersCache = [];
+        let studentsCache = []; // 🆕 加載學生名冊，用來對應顯示學生真實姓名
+        let currentCalculatedData = [];
+
+        window.onload = function() {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth() + 1;
+
+            const yearSelect = document.getElementById('yearSelect');
+            for(let y = currentYear - 1; y <= currentYear + 1; y++) {
+                let opt = document.createElement('option');
+                opt.value = y;
+                opt.innerText = y + " 年";
+                if(y === currentYear) opt.selected = true;
+                yearSelect.appendChild(opt);
+            }
+
+            const monthSelect = document.getElementById('monthSelect');
+            for(let m = 1; m <= 12; m++) {
+                let opt = document.createElement('option');
+                opt.value = m;
+                opt.innerText = m + " 月";
+                if(m === currentMonth) opt.selected = true;
+                monthSelect.appendChild(opt);
+            }
+
+            loadDataAndCalculate();
+        };
+
+        function showLoading(status) {
+            document.getElementById('loadingOverlay').style.display = status ? 'flex' : 'none';
+        }
+
+        async function loadDataAndCalculate() {
+            showLoading(true);
+            try {
+                // 🆕 擴充同時抓取 Students 試算表
+                const [resLogs, resTeachers, resStudents] = await Promise.all([
+                    fetch(`${BASE_API}?sheet=PointLogs`),
+                    fetch(`${BASE_API}?sheet=Teachers`),
+                    fetch(`${BASE_API}?sheet=Students`)
+                ]);
+                logsCache = await resLogs.json();
+                teachersCache = await resTeachers.json();
+                studentsCache = await resStudents.json();
+
+                // 隱藏明細視窗，避免舊月份殘留
+                document.getElementById('teacherDetailBox').style.display = 'none';
+
+                calculateMonthlyStats();
+            } catch(e) {
+                alert("❌ 無法讀取雲端數據，請檢查網路連線。");
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function calculateMonthlyStats() {
+            const selectedYear = parseInt(document.getElementById('yearSelect').value);
+            const selectedMonth = parseInt(document.getElementById('monthSelect').value);
+
+            let teacherStats = {};
+            teachersCache.forEach(t => {
+                teacherStats[t.teacher_name] = {
+                    id: t.teacher_id,
+                    campus: t.campus,
+                    count: 0,
+                    points: 0
+                };
+            });
+
+            let schoolTotalPoints = 0;
+
+            logsCache.forEach(log => {
+                if (!log.time || !log.reason) return;
+
+                const dateParts = log.time.split(' ')[0].split('/');
+                if (dateParts.length < 3) return;
+
+                const logYear = parseInt(dateParts[0]);
+                const logMonth = parseInt(dateParts[1]);
+
+                if (logYear === selectedYear && logMonth === selectedMonth) {
+                    const amount = parseInt(log.amount) || 0;
+                    schoolTotalPoints += Math.abs(amount);
+
+                    const match = log.reason.match(/^\[(.*?)\]/);
+                    if (match && match[1]) {
+                        const teacherName = match[1].trim();
+                        if (teacherStats[teacherName]) {
+                            teacherStats[teacherName].count += 1;
+                            teacherStats[teacherName].points += Math.abs(amount);
+                        }
+                    }
+                }
+            });
+
+            document.getElementById('totalPointsSum').innerText = schoolTotalPoints.toLocaleString() + " 點";
+            const tbody = document.getElementById('statsTableBody');
+            tbody.innerHTML = "";
+
+            const sortedTeachers = Object.keys(teacherStats).map(name => ({
+                name: name,
+                ...teacherStats[name]
+            })).sort((a, b) => b.points - a.points);
+
+            currentCalculatedData = sortedTeachers.filter(t => t.count > 0 || t.points > 0);
+
+            if (currentCalculatedData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="no-data"> ⚠️ 此月份無任何點數發放紀錄 </td></tr>`;
+                document.getElementById('teacherDetailBox').style.display = 'none';
+            } else {
+                currentCalculatedData.forEach(t => {
+                    // 🆕 調整：將姓名包裝成可點擊的 <span> 標籤並綁定 showTeacherDetails 函數
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><span class="teacher-link" onclick="showTeacherDetails('${t.name}')">👤 ${t.name}</span></td>
+                            <td><span style="background:#f0eae1; padding:2px 6px; border-radius:4px; font-size:12px;">${t.id}</span></td>
+                            <td style="color:var(--text-muted); font-size:13px;">${t.campus || '未指定'}</td>
+                            <td>${t.count} 次</td>
+                            <td>${t.points.toLocaleString()} 點</td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        // 🆕 核心新增功能：點擊姓名後抓取該老師當月份的流水帳明細
+        function showTeacherDetails(teacherName) {
+            const selectedYear = parseInt(document.getElementById('yearSelect').value);
+            const selectedMonth = parseInt(document.getElementById('monthSelect').value);
+
+            const detailBox = document.getElementById('teacherDetailBox');
+            const detailTitleText = document.getElementById('detailTitleText');
+            const detailList = document.getElementById('detailList');
+
+            detailList.innerHTML = "";
+            detailTitleText.innerText = `🔍 ${teacherName} 老師 — ${selectedMonth}月份發放流水帳`;
+
+            let hasMatch = false;
+
+            // 逆序遍歷（讓最新的紀錄排在最上面）
+            for (let i = logsCache.length - 1; i >= 0; i--) {
+                const log = logsCache[i];
+                if (!log.time || !log.reason) continue;
+
+                const dateParts = log.time.split(' ')[0].split('/');
+                if (dateParts.length < 3) continue;
+
+                const logYear = parseInt(dateParts[0]);
+                const logMonth = parseInt(dateParts[1]);
+
+                // 篩選對應年月
+                if (logYear === selectedYear && logMonth === selectedMonth) {
+                    const match = log.reason.match(/^\[(.*?)\]/);
+                    if (match && match[1].trim() === teacherName) {
+                        hasMatch = true;
+                        
+                        // 尋找學生真實姓名
+                        const student = studentsCache.find(s => s.student_id === log.student_id);
+                        const studentName = student ? student.student_name : "未知學生";
+
+                        const amount = parseInt(log.amount) || 0;
+                        const ptTag = amount >= 0 
+                            ? `<span class="detail-tag-plus"> ＋${amount} 點</span>` 
+                            : `<span class="detail-tag-minus"> －${Math.abs(amount)} 點</span>`;
+
+                        // 去除事由中的 [老師名字] 字串，讓排版更乾淨
+                        const cleanReason = log.reason.replace(/^\[.*?\]/, '').trim();
+
+                        detailList.innerHTML += `
+                            <li class="detail-item">
+                                <div class="detail-time">📅 ${log.time} (${log.campus || '校區'})</div>
+                                <div>給 <strong>${studentName}</strong> 學生 ${ptTag}</div>
+                                <div style="color: var(--text-muted); margin-top:2px;">💬 事由：${cleanReason}</div>
+                            </li>
+                        `;
+                    }
+                }
+            }
+
+            if(hasMatch) {
+                detailBox.style.display = 'block';
+                // 貼心功能：自動將畫面平滑滾動到明細區塊
+                detailBox.scrollIntoView({ behavior: 'smooth' });
+            } else {
+                alert(`該名老師在 ${selectedMonth} 月沒有找到相符的發放明細。`);
+                detailBox.style.display = 'none';
+            }
+        }
+
+        function exportToCSV() {
+            const selectedYear = document.getElementById('yearSelect').value;
+            const selectedMonth = document.getElementById('monthSelect').value;
+            
+            if (currentCalculatedData.length === 0) {
+                alert(`⚠️ ${selectedYear}年${selectedMonth}月沒有任何發放數據可以匯出唷！`);
+                return;
+            }
+
+            let csvContent = "老師姓名,老師代號,所屬校區,發放次數,發放總點數\n";
+
+            currentCalculatedData.forEach(t => {
+                csvContent += `"${t.name}","${t.id}","${t.campus || '未指定'}",${t.count},${t.points}\n`;
+            });
+
+            const totalSum = currentCalculatedData.reduce((sum, item) => sum + item.points, 0);
+            csvContent += `\n"全校當月總計","","-","-",${totalSum}\n`;
+
+            const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `協奏曲音樂中心_${selectedYear}年${selectedMonth}月_導師點數發放統計表.csv`);
+            document.body.appendChild(link);
+            
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+	<a href="admin.html" ...>⬅️ 返回行政管理中心</a>
+</body>
+</html>

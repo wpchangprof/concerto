@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>協奏曲音樂創意藝術中心 - 點數雲端整合系統 🎼</title>
+    <style>
+        :root { --bg-wood: #f7f4ee; --text-dark: #222222; --text-muted: #7e7267; --accent-blue: #4a7c59; --accent-red: #b85c5c; --border-color: #e5dfd5; }
+        body { font-family: "PingFang TC", sans-serif; background-color: var(--bg-wood); color: var(--text-dark); margin: 0; padding: 20px 16px; display: flex; justify-content: center; align-items: center; min-height: 100vh; box-sizing: border-box; }
+        .container { width: 100%; max-width: 500px; background: #ffffff; padding: 30px 25px; border-radius: 20px; box-shadow: 0 12px 40px rgba(126, 114, 103, 0.1); border: 1px solid var(--border-color); text-align: center; position: relative; }
+        
+        .header-area { margin-bottom: 25px; border-bottom: 2px solid var(--border-color); padding-bottom: 18px; }
+        .title { font-size: 22px; font-weight: 800; color: var(--text-dark); }
+        .subtitle { font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+
+        /* 入口按鈕 */
+        .portal-btn { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; border-radius: 14px; border: 1.5px solid var(--border-color); text-decoration: none; color: var(--text-dark); margin-bottom: 16px; font-weight: 700; font-size: 16px; cursor: pointer; background: white; width: 100%; box-sizing: border-box; transition: all 0.2s; }
+        .portal-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(0,0,0,0.04); }
+        .btn-teacher { border-color: #cce3d1; background: #fafdfa; color: var(--accent-blue); }
+        .btn-admin { border-color: #f1e4e4; background: #fffdfd; color: var(--accent-red); }
+        
+        /* 老師面板 */
+        .teacher-panel { display: none; background: #fafdfa; border: 1.5px solid var(--accent-blue); padding: 20px; border-radius: 16px; text-align: left; margin-top: 15px; animation: fadeIn 0.3s ease; }
+        .form-group { margin-bottom: 18px; position: relative; }
+        .form-label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; color: var(--text-dark); }
+        .input-field { width: 100%; padding: 12px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 15px; box-sizing: border-box; background: white; outline: none; }
+        .input-field:focus { border-color: var(--accent-blue); }
+        
+        /* 快速鍵容器 */
+        .quick-tag-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .quick-tag { background: #ffffff; border: 1px solid var(--border-color); padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; user-select: none; transition: all 0.15s; color: var(--text-dark); }
+        .quick-tag:hover { border-color: var(--accent-blue); background: #eef7f0; color: var(--accent-blue); }
+        .quick-tag-points { background: #f0f7f2; border-color: #cce3d1; font-size: 14px; color: var(--accent-blue); padding: 8px 18px; }
+
+        /* 自訂常用語控制組 */
+        .custom-reason-add-row { display: flex; gap: 8px; margin-top: 8px; }
+        .input-small { padding: 6px 10px; font-size: 12px; border-radius: 6px; border: 1px solid var(--border-color); width: 65%; }
+        .btn-small-add { background: var(--accent-blue); color: white; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: bold; width: 35%; }
+
+        /* 學生搜尋下拉選單 */
+        .suggestions-box { border: 1px solid var(--border-color); border-radius: 8px; max-height: 180px; overflow-y: auto; background: white; display: none; position: absolute; width: 100%; z-index: 99; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-top: 2px; }
+        .suggestion-item { padding: 12px 14px; cursor: pointer; font-size: 15px; border-bottom: 1px solid #f7f4ee; color: var(--text-dark); }
+        .suggestion-item:hover { background-color: #eef7f0; color: var(--accent-blue); }
+
+        /* 金色榮譽彈窗卡片 */
+        .success-badge-card { background: #fffbeb; border: 2px solid #fcd34d; border-radius: 12px; padding: 15px; margin-top: 20px; text-align: center; display: none; animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .success-badge-card h4 { margin: 0 0 5px 0; color: #b45309; font-size: 16px; }
+        .total-score-highlight { font-size: 24px; font-weight: 900; color: #d97706; margin-top: 5px; }
+
+        .btn-submit-points { background: var(--accent-blue); color: white; border: none; padding: 14px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; box-shadow: 0 4px 12px rgba(74, 124, 89, 0.2); }
+        .login-info-badge { background: #eef7f0; color: var(--accent-blue); padding: 10px; border-radius: 8px; font-size: 14px; font-weight: bold; margin-bottom: 18px; text-align: center; border: 1px solid #cce3d1; }
+        .btn-logout { font-size: 12px; color: var(--text-muted); background: none; border: none; cursor: pointer; text-decoration: underline; margin-top: 20px; font-weight: bold; display: block; width: 100%; text-align: center; }
+
+        .loading-overlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.9); border-radius: 20px; justify-content: center; align-items: center; font-weight: bold; color: var(--text-dark); z-index: 100; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="loading-overlay" id="loadingOverlay">⏳ 正在與雲端同步數據中...</div>
+
+        <div class="header-area">
+            <div class="title">🎼 協奏曲音樂創意藝術中心</div>
+            <div class="subtitle">課堂點數系統 — 門戶首頁</div>
+        </div>
+
+        <div id="portalMenu">
+            <button class="portal-btn btn-teacher" onclick="triggerTeacherWorkflow()">
+                <span>👨‍🏫 老師專區 - 登入發放課堂點數</span>
+                <span>➔</span>
+            </button>
+            <a href="admin.html" class="portal-btn btn-admin">
+                <span>💼 行政櫃檯 - 高級管理後台 🔒</span>
+                <span>➔</span>
+            </a>
+        </div>
+
+        <div id="teacherActionPanel" class="teacher-panel">
+            <div class="login-info-badge">
+                🟢 已認證：<span id="currentTeacherName">未登入</span> 老師 (<span id="currentTeacherId">無</span>)
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">👤 第一步：搜尋並選擇您的學生姓名</label>
+                <input type="text" id="studentSearchInput" class="input-field" placeholder="請輸入姓名關鍵字，或點擊展開您的學生名冊..." oninput="filterStudents()" onclick="filterStudents()" autocomplete="off">
+                <div id="suggestions" class="suggestions-box"></div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">💰 第二步：發放點數數量</label>
+                <input type="number" id="pointsAmount" class="input-field" placeholder="例如：90" min="1">
+                
+                <div class="quick-tag-container">
+                    <div class="quick-tag quick-tag-points" onclick="quickSetPoints(10)">➕ 10 點</div>
+                    <div class="quick-tag quick-tag-points" onclick="quickSetPoints(15)">➕ 15 點</div>
+                    <div class="quick-tag quick-tag-points" onclick="quickSetPoints(20)">➕ 20 點</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">💬 第三步：輸入或點選給予原因事由</label>
+                <input type="text" id="pointsReason" class="input-field" placeholder="例如：上課表現極佳、完成作業">
+                
+                <div class="quick-tag-container" id="systemReasonsContainer">
+                    <div class="quick-tag" onclick="quickSetReason('小朋友學習很好')">💡 小朋友學習很好</div>
+                    <div class="quick-tag" onclick="quickSetReason('有參加比賽')">🏆 有參加比賽</div>
+                </div>
+
+                <div class="quick-tag-container" id="customReasonsContainer" style="margin-top: 12px; border-top: 1px dashed #e5dfd5; padding-top: 8px;"></div>
+
+                <div class="custom-reason-add-row">
+                    <input type="text" id="newCustomReasonInput" class="input-small" placeholder="輸入您的自訂常用語句...">
+                    <button class="btn-small-add" onclick="addNewCustomReason()">➕ 加入常用語</button>
+                </div>
+            </div>
+
+            <button class="btn-submit-points" onclick="submitTeacherPoints()">確認發放點數 📥</button>
+
+            <div id="successBadgeCard" class="success-badge-card">
+                <h4>🎉 點數發放成功！</h4>
+                <div style="font-size: 14px; color: #6b7280;">
+                    <span id="lastStudentName" style="font-weight:bold; color:var(--text-dark);"></span> 目前最新累積總點數為：
+                </div>
+                <div class="total-score-highlight"><span id="lastStudentTotal">0</span> 點 🪙</div>
+            </div>
+
+            <button class="btn-logout" onclick="logoutTeacher()">🔒 登出教師模式</button>
+        </div>
+    </div>
+
+    <script>
+        const BASE_API = "https://sheetdb.io/api/v1/o4d05pa1y7d9o";
+        let selectedStudentId = ""; 
+        let studentsCache = [];  
+
+        const successAudio = new Audio("https://assets.mixkit.co/active_storage/sfx/2019/2019-84.wav");
+
+        window.onload = function() {
+            const savedTName = sessionStorage.getItem('logged_teacher_name');
+            const savedTId = sessionStorage.getItem('logged_teacher_id');
+            if (savedTName && savedTId) {
+                enterTeacherMode(savedTName, savedTId);
+            }
+        };
+
+        // 點擊空白處關閉學生下拉選單
+        document.addEventListener('click', function(e) {
+            const input = document.getElementById('studentSearchInput');
+            const box = document.getElementById('suggestions');
+            if (e.target !== input && e.target !== box && !box.contains(e.target)) {
+                box.style.display = 'none';
+            }
+        });
+
+        function unlockAudio() {
+            successAudio.play().then(() => {
+                successAudio.pause();
+                successAudio.currentTime = 0;
+            }).catch(e => console.log("音訊解鎖"));
+        }
+
+        function showOverlay(status, text = "") {
+            const overlay = document.getElementById('loadingOverlay');
+            if(text) overlay.innerText = text;
+            overlay.style.display = status ? 'flex' : 'none';
+        }
+
+        function quickSetPoints(val) { document.getElementById('pointsAmount').value = val; }
+        function quickSetReason(text) { document.getElementById('pointsReason').value = text; }
+
+        function renderCustomReasons() {
+            const tId = sessionStorage.getItem('logged_teacher_id');
+            const container = document.getElementById('customReasonsContainer');
+            container.innerHTML = "";
+            if (!tId) return;
+            let list = JSON.parse(localStorage.getItem(`custom_reasons_${tId}`)) || [];
+            if (list.length > 0) {
+                list.forEach((phrase, index) => {
+                    const div = document.createElement('div');
+                    div.className = "quick-tag";
+                    div.style.borderColor = "#b8dfc2";
+                    div.style.background = "#f4faf6";
+                    div.innerHTML = `⭐ ${phrase} <span style="color:var(--accent-red); margin-left:4px;" onclick="deleteCustomReason(event, ${index})">×</span>`;
+                    div.onclick = function() { quickSetReason(phrase); };
+                    container.appendChild(div);
+                });
+            }
+        }
+
+        function addNewCustomReason() {
+            const tId = sessionStorage.getItem('logged_teacher_id');
+            const input = document.getElementById('newCustomReasonInput');
+            const text = input.value.trim();
+            if (!text) return alert("⚠️ 請先輸入內容！");
+            let list = JSON.parse(localStorage.getItem(`custom_reasons_${tId}`)) || [];
+            if (list.includes(text)) return alert("💡 此語句已存在！");
+            list.push(text);
+            localStorage.setItem(`custom_reasons_${tId}`, JSON.stringify(list));
+            input.value = "";
+            renderCustomReasons();
+        }
+
+        function deleteCustomReason(event, index) {
+            event.stopPropagation();
+            const tId = sessionStorage.getItem('logged_teacher_id');
+            let list = JSON.parse(localStorage.getItem(`custom_reasons_${tId}`)) || [];
+            list.splice(index, 1);
+            localStorage.setItem(`custom_reasons_${tId}`, JSON.stringify(list));
+            renderCustomReasons();
+        }
+
+        async function triggerTeacherWorkflow() {
+            unlockAudio();
+            const tIdInput = prompt("👤 請輸入您的「教師編號/代號」：\n(例如：T03)");
+            if (!tIdInput) return;
+            const targetTeacherId = tIdInput.trim().toUpperCase();
+            showOverlay(true, "⏳ 正在與雲端連線校對教師資格...");
+            
+            try {
+                const res = await fetch(`${BASE_API}?sheet=Teachers&_=${Date.now()}`);
+                const teachersList = await res.json();
+                
+                showOverlay(false);
+
+                if (!Array.isArray(teachersList)) {
+                    throw new Error("無法解析雲端回傳的教師名冊。");
+                }
+
+                const teacherRecord = teachersList.find(t => t.teacher_id && t.teacher_id.toString().trim().toUpperCase() === targetTeacherId);
+
+                if (!teacherRecord) {
+                    alert(`❌ 雲端資料庫中找不到教師代號「${targetTeacherId}」，請確認 Google 試算表中是否有建立此代號！`);
+                    return;
+                }
+
+                const teacherName = teacherRecord.teacher_name || "未知";
+                const dbPassword = teacherRecord.password ? teacherRecord.password.toString().trim() : "";
+
+                if (dbPassword === "") {
+                    const newPwd = prompt(`✨ 歡迎首次登入，${teacherName} 老師！\n請設定您的個人新密碼：`);
+                    if (!newPwd || newPwd.trim() === "") return;
+                    showOverlay(true, "🚀 同步將新密碼寫入雲端資料庫...");
+                    
+                    await fetch(`${BASE_API}/teacher_id/${encodeURIComponent(targetTeacherId)}?sheet=Teachers`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ data: { password: newPwd.trim() } })
+                    });
+                    
+                    alert(`🎉 密碼設定並同步雲端成功！為您開啟發放面板。`);
+                    sessionStorage.setItem('logged_teacher_name', teacherName);
+                    sessionStorage.setItem('logged_teacher_id', targetTeacherId);
+                    enterTeacherMode(teacherName, targetTeacherId);
+                } else {
+                    const inputPwd = prompt(`🔑 請輸入「${teacherName} 老師」的個人密碼：`);
+                    if (inputPwd === null) return;
+                    if (inputPwd.trim() === dbPassword) {
+                        sessionStorage.setItem('logged_teacher_name', teacherName);
+                        sessionStorage.setItem('logged_teacher_id', targetTeacherId);
+                        enterTeacherMode(teacherName, targetTeacherId);
+                    } else { 
+                        alert("❌ 密碼錯誤！認證失敗。"); 
+                    }
+                }
+            } catch (e) { 
+                showOverlay(false); 
+                alert(`❌ 讀取雲端失敗！請確認您的 API 狀態或網路。\n錯誤訊息：${e.message}`); 
+            }
+        }
+
+        async function enterTeacherMode(teacherName, teacherId) {
+            document.getElementById('portalMenu').style.display = 'none';
+            document.getElementById('currentTeacherName').innerText = teacherName;
+            document.getElementById('currentTeacherId').innerText = teacherId;
+            document.getElementById('teacherActionPanel').style.display = 'block';
+            renderCustomReasons();
+            
+            showOverlay(true, "📡 正在即時抓取雲端最新學生名冊...");
+            try {
+                const res = await fetch(`${BASE_API}?sheet=Students&_=${Date.now()}`);
+                const cloudData = await res.json();
+                if (Array.isArray(cloudData)) {
+                    studentsCache = cloudData;
+                    console.log("最新雲端名冊同步成功，共 " + studentsCache.length + " 筆。");
+                }
+            } catch(e) { 
+                console.log("讀取學生名冊失敗"); 
+                alert("⚠️ 抓取雲端學生名單失敗，請檢查 API 額度或網路。");
+            } finally {
+                showOverlay(false);
+            }
+        }
+
+        // 🎯 核心修復點：學生下拉選單之智慧「專屬負責老師過濾器」
+        function filterStudents() {
+            const query = document.getElementById('studentSearchInput').value.trim().toLowerCase();
+            const box = document.getElementById('suggestions');
+            box.innerHTML = "";
+            
+            // 獲取當前登入老師的代號與名字（轉為字串並去除空白）
+            const currentTId = (sessionStorage.getItem('logged_teacher_id') || "").trim().toUpperCase();
+            const currentTName = (sessionStorage.getItem('logged_teacher_name') || "").trim();
+
+            // 🚀 第一關過濾：先過濾出「只屬於這位老師負責」的學生
+            const myStudents = studentsCache.filter(s => {
+                // 自動偵測試算表欄位，無論您是寫 teacher_id 還是 teacher_name，皆能無縫適應
+                const sTeacherId = s.teacher_id ? s.teacher_id.toString().trim().toUpperCase() : "";
+                const sTeacherName = s.teacher_name ? s.teacher_name.toString().trim() : "";
+                
+                // 如果學生的負責老師代號符合、或姓名符合，才算該老師的學生
+                return (sTeacherId === currentTId) || (sTeacherName === currentTName);
+            });
+
+            // 🚀 第二關過濾：如果有輸入關鍵字，再進行名字與學號搜尋；沒輸入則列出全部該老師負責的學生
+            const matched = myStudents.filter(s => {
+                if (!query) return true; // 沒輸入字，就全列出這位老師的學生
+                const sid = s.student_id ? s.student_id.toString().toLowerCase() : "";
+                const sname = s.student_name ? s.student_name.toString().toLowerCase() : "";
+                return sid.includes(query) || sname.includes(query);
+            });
+
+            if (matched.length === 0) {
+                box.innerHTML = `<div class="suggestion-item" style="color:var(--text-muted); cursor:default;">❌ 找不到您的專屬學生</div>`;
+            } else {
+                matched.forEach(s => {
+                    const fullId = s.student_id; 
+                    const pureName = s.student_name || "未命名"; 
+                    
+                    const div = document.createElement('div');
+                    div.className = "suggestion-item";
+                    div.innerText = `${pureName} 小朋友 (${fullId})`;
+                    div.onclick = function() {
+                        selectedStudentId = fullId; 
+                        document.getElementById('studentSearchInput').value = `${pureName} (${fullId})`;
+                        box.style.display = 'none';
+                        document.getElementById('successBadgeCard').style.display = 'none'; 
+                    };
+                    box.appendChild(div);
+                });
+            }
+            box.style.display = 'block';
+        }
+
+        async function submitTeacherPoints() {
+            unlockAudio();
+
+            const amount = parseInt(document.getElementById('pointsAmount').value, 10);
+            const rawReason = document.getElementById('pointsReason').value.trim();
+            const currentTeacher = sessionStorage.getItem('logged_teacher_name') || "未知老師";
+
+            if (!selectedStudentId || !amount || !rawReason) {
+                alert("⚠️ 請確實選擇學生、填寫點數與原因！");
+                return;
+            }
+
+            showOverlay(true, "🚀 點數正同步寫入雲端中...");
+            const now = new Date();
+            const twTime = new Date(now.getTime() + (8 * 60 * 60 * 1000)).toISOString()
+                .replace('T', ' ').slice(0, 19).replace(/-/g, '/');
+
+            const combinedReason = `[${currentTeacher}] ${rawReason}`;
+            const payload = {
+                data: [{
+                    student_id: selectedStudentId,
+                    amount: amount,
+                    reason: combinedReason,
+                    time: twTime,
+                    campus: "板橋校區" 
+                }]
+            };
+
+            try {
+                const response = await fetch(`${BASE_API}?sheet=PointLogs`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    try {
+                        successAudio.currentTime = 0;
+                        successAudio.play();
+                    } catch(audioErr) { console.log("音效播放"); }
+
+                    showOverlay(true, "🪙 正在即時結算雲端最新總點數...");
+                    
+                    let finalTotal = amount;
+                    try {
+                        const logsRes = await fetch(`${BASE_API}?sheet=PointLogs&_=${Date.now()}`);
+                        const allLogs = await logsRes.json();
+                        if (Array.isArray(allLogs)) {
+                            let calcTotal = 0;
+                            allLogs.forEach(log => {
+                                if (log.student_id && log.student_id.toString() === selectedStudentId.toString()) {
+                                    const amt = parseInt(log.amount, 10);
+                                    if (!isNaN(amt)) calcTotal += amt;
+                                }
+                            });
+                            if(calcTotal > 0) finalTotal = calcTotal;
+                        }
+                    } catch(err) { console.log("即時運算異常"); }
+
+                    const displayName = document.getElementById('studentSearchInput').value.split(" (")[0];
+
+                    document.getElementById('lastStudentName').innerText = displayName + " 小朋友";
+                    document.getElementById('lastStudentTotal').innerText = finalTotal;
+                    document.getElementById('successBadgeCard').style.display = 'block';
+
+                    document.getElementById('studentSearchInput').value = "";
+                    document.getElementById('pointsAmount').value = "";
+                    document.getElementById('pointsReason').value = "";
+                    selectedStudentId = "";
+                } else { 
+                    const errText = await response.text();
+                    throw new Error(errText || "API 回傳錯誤"); 
+                }
+            } catch(e) {
+                alert(`❌ 寫入雲端失敗！\n原因說明：${e.message}`);
+            } finally { showOverlay(false); }
+        }
+
+        function logoutTeacher() {
+            sessionStorage.removeItem('logged_teacher_name');
+            sessionStorage.removeItem('logged_teacher_id');
+            selectedStudentId = "";
+            document.getElementById('teacherActionPanel').style.display = 'none';
+            document.getElementById('portalMenu').style.display = 'block';
+            document.getElementById('successBadgeCard').style.display = 'none';
+            document.getElementById('studentSearchInput').value = "";
+            document.getElementById('pointsAmount').value = "";
+            document.getElementById('pointsReason').value = "";
+        }
+    </script>
+</body>
+</html>

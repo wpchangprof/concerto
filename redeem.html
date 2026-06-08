@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>協奏曲音樂創意藝術中心 - 櫃檯兌獎扣點系統 🎁</title>
+    <style>
+        :root { --bg-wood: #f7f4ee; --text-dark: #222222; --text-muted: #7e7267; --accent-red: #b85c5c; --border-color: #e5dfd5; }
+        body { font-family: "PingFang TC", sans-serif; background-color: var(--bg-wood); color: var(--text-dark); margin: 0; padding: 20px 16px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 500px; background: #ffffff; padding: 25px 20px; border-radius: 20px; box-shadow: 0 12px 40px rgba(126, 114, 103, 0.1); border: 1px solid var(--border-color); position: relative; }
+        
+        .header-area { text-align: center; margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
+        .title { font-size: 20px; font-weight: 800; color: var(--accent-red); }
+        .subtitle { font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+
+        .form-group { margin-bottom: 18px; }
+        .form-label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; color: var(--text-dark); }
+        .input-field { width: 100%; padding: 12px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 15px; outline: none; box-sizing: border-box; background: #fdfbf7; }
+        .input-field:focus { border-color: var(--accent-red); background: #fff; }
+
+        .suggestions-box { border: 1px solid var(--border-color); border-radius: 8px; max-height: 160px; overflow-y: auto; background: white; display: none; position: absolute; width: calc(100% - 40px); z-index: 99; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .suggestion-item { padding: 10px 12px; cursor: pointer; font-size: 14px; border-bottom: 1px solid #f7f4ee; }
+        .suggestion-item:hover { background-color: #f7f4ee; }
+
+        .status-badge { display: none; background: #fdf2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px; margin-bottom: 18px; font-size: 14px; }
+        .current-points { font-size: 20px; font-weight: 800; color: var(--accent-red); }
+
+        .btn-submit { background: var(--accent-red); color: white; border: none; padding: 14px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; box-shadow: 0 4px 12px rgba(184, 92, 92, 0.2); transition: background 0.2s; }
+        .btn-submit:hover { background: #9c4b4b; }
+        .btn-submit:disabled { background: #d1c7bd; cursor: not-allowed; box-shadow: none; }
+
+        .loading-overlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.9); border-radius: 20px; justify-content: center; align-items: center; font-weight: bold; color: var(--text-dark); z-index: 100; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="loading-overlay" id="loadingOverlay">⏳ 正在與雲端同步數據中...</div>
+
+        <div class="header-area">
+            <div class="title">🎁 櫃檯專用 - 學生兌獎扣點系統</div>
+            <div class="subtitle">協奏曲音樂創意藝術中心 - 行政櫃檯實體禮品兌換</div>
+        </div>
+
+        <div class="form-group" style="position: relative;">
+            <label class="form-label">👤 第一步：搜尋兌獎學生姓名</label>
+            <input type="text" id="studentSearch" class="input-field" placeholder="請輸入學生姓名（如：劉德華）..." oninput="filterStudents()" autocomplete="off">
+            <div id="suggestions" class="suggestions-box"></div>
+        </div>
+
+        <div class="status-badge" id="studentStatusBox">
+            <div>✨ 已選定：<strong id="selectedStudentName">某某某</strong> 小朋友</div>
+            <div style="margin-top: 6px;">💰 目前累計總點數：<span class="current-points" id="selectedStudentPoints">0</span> 點</div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">🎯 第二步：輸入要扣除的點數</label>
+            <input type="number" id="redeemAmount" class="input-field" placeholder="例如：50" min="1" oninput="validateForm()">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">💬 第三步：備註兌換的品項或事由</label>
+            <input type="text" id="redeemGift" class="input-field" placeholder="例如：兌換角落生物文具組..." oninput="validateForm()">
+        </div>
+
+        <button class="btn-submit" id="submitBtn" onclick="processRedemption()" disabled>確認扣點並發放禮品 📥</button>
+    </div>
+
+    <script>
+        const BASE_API = "https://sheetdb.io/api/v1/i74g5gwqvxrtx";
+        let logsCache = [];
+        let uniqueStudents = {}; // 存放整理後的不重複學生清單
+        let selectedStudent = null;
+
+        window.onload = async function() {
+            await loadLogsData();
+        };
+
+        // 🎯 核心修正 1：直接讀取 PointLogs 工作表
+        async function loadLogsData() {
+            showOverlay(true, "⏳ 正在載入雲端點數帳戶...");
+            try {
+                const res = await fetch(`${BASE_API}?sheet=PointLogs`);
+                logsCache = await res.json();
+                
+                // 重新整理出不重複的學生資料與即時總分
+                uniqueStudents = {};
+                logsCache.forEach(log => {
+                    const id = log.student_id;
+                    if (!id) return;
+
+                    const amt = parseInt(log.amount, 10) || 0;
+                    const campus = log.campus || "板橋校區";
+
+                    if (!uniqueStudents[id]) {
+                        uniqueStudents[id] = {
+                            student_id: id,
+                            pureName: id.toString().replace(/[0-9]/g, ''), // 智慧切除生日得到純名字
+                            totalPoints: 0,
+                            campus: campus
+                        };
+                    }
+                    uniqueStudents[id].totalPoints += amt; // 即時點數加總
+                });
+
+                console.log("流水帳載入並加總完畢，學生數: ", Object.keys(uniqueStudents).length);
+            } catch(e) {
+                alert("❌ 無法與雲端通訊，請確認網路連線！");
+            } finally {
+                showOverlay(false);
+            }
+        }
+
+        function showOverlay(status, text = "") {
+            const overlay = document.getElementById('loadingOverlay');
+            if(text) overlay.innerText = text;
+            overlay.style.display = status ? 'flex' : 'none';
+        }
+
+        // 搜尋功能
+        function filterStudents() {
+            const query = document.getElementById('studentSearch').value.trim();
+            const box = document.getElementById('suggestions');
+            box.innerHTML = "";
+
+            if(!query) {
+                box.style.display = 'none';
+                return;
+            }
+
+            // 從加總好的不重複清單中，比對 student_id (包含名字生日)
+            const matchedIds = Object.keys(uniqueStudents).filter(id => id.includes(query));
+
+            if(matchedIds.length === 0) {
+                box.innerHTML = `<div class="suggestion-item" style="color:var(--text-muted); cursor:default;">❌ 找不到這位學生的點數紀錄</div>`;
+            } else {
+                matchedIds.forEach(id => {
+                    const s = uniqueStudents[id];
+                    const div = document.createElement('div');
+                    div.className = "suggestion-item";
+                    div.innerText = `${s.pureName} (${id}) — 目前累計 ${s.totalPoints} 點`;
+                    
+                    div.onclick = function() { selectStudent(s); };
+                    box.appendChild(div);
+                });
+            }
+            box.style.display = 'block';
+        }
+
+        function selectStudent(student) {
+            selectedStudent = student;
+
+            document.getElementById('studentSearch').value = student.pureName;
+            document.getElementById('suggestions').style.display = 'none';
+            
+            document.getElementById('selectedStudentName').innerText = `${student.pureName} 小朋友 (${student.student_id})`;
+            document.getElementById('selectedStudentPoints').innerText = student.totalPoints;
+            document.getElementById('studentStatusBox').style.display = 'block';
+
+            validateForm();
+        }
+
+        function validateForm() {
+            const amt = parseInt(document.getElementById('redeemAmount').value, 10) || 0;
+            const gift = document.getElementById('redeemGift').value.trim();
+            const btn = document.getElementById('submitBtn');
+
+            if (selectedStudent && amt > 0 && gift) {
+                btn.disabled = false;
+            } else {
+                btn.disabled = true;
+            }
+        }
+
+        // 🎯 核心修正 2：扣點只需往 PointLogs 追加一筆負分紀錄，完全略過 Students 表
+        async function processRedemption() {
+            const amt = parseInt(document.getElementById('redeemAmount').value, 10) || 0;
+            const gift = document.getElementById('redeemGift').value.trim();
+            const currentPoints = selectedStudent.totalPoints;
+
+            if (amt > currentPoints) {
+                if (!confirm(`⚠️ 警報：該位學生目前僅有 ${currentPoints} 點，但您要扣除 ${amt} 點（將變成負分）。確認要強制扣點兌換嗎？`)) {
+                    return;
+                }
+            } else {
+                if (!confirm(`確定要幫「${selectedStudent.pureName} 小朋友」扣除 ${amt} 點以兌換「${gift}」嗎？`)) {
+                    return;
+                }
+            }
+
+            showOverlay(true, "🚀 正在寫入扣點紀錄...");
+
+            const now = new Date();
+            const twTime = new Date(now.getTime() + (8 * 60 * 60 * 1000)).toISOString()
+                .replace('T', ' ').slice(0, 19).replace(/-/g, '/');
+
+            const logPayload = {
+                data: [{
+                    student_id: selectedStudent.student_id,
+                    amount: -Math.abs(amt),
+                    reason: `[櫃檯兌獎] ${gift}`,
+                    time: twTime,
+                    campus: selectedStudent.campus || "板橋校區"
+                }]
+            };
+
+            try {
+                const response = await fetch(`${BASE_API}?sheet=PointLogs`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(logPayload)
+                });
+
+                if(response.ok) {
+                    const remain = currentPoints - amt;
+                    alert(`🎉 兌換成功！已扣除 ${selectedStudent.pureName} ${amt} 點，目前最新總點數為 ${remain} 點。`);
+                    
+                    document.getElementById('studentSearch').value = "";
+                    document.getElementById('redeemAmount').value = "";
+                    document.getElementById('redeemGift').value = "";
+                    document.getElementById('studentStatusBox').style.display = 'none';
+                    selectedStudent = null;
+                    validateForm();
+
+                    // 重新加載並即時重新累加所有分數
+                    await loadLogsData();
+                } else {
+                    throw new Error("API 回傳失敗");
+                }
+
+            } catch (e) {
+                alert("❌ 扣點失敗，請檢查 SheetDB 流量與網路連線狀態！");
+            } finally {
+                showOverlay(false);
+            }
+        }
+    </script>
+	<a href="admin.html" ...>⬅️ 返回行政管理中心</a>
+</body>
+</html>
