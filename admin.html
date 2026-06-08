@@ -21,10 +21,19 @@
         .menu-card:hover .arrow { transform: translateX(3px); color: var(--text-dark); }
 
         .admin-panel-content { display: none; animation: fadeIn 0.3s ease; }
-        .btn-lock { background: var(--accent-red); color: white; border: none; padding: 15px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(184, 92, 92, 0.15); }
-        .btn-lock:hover { background: #9c4b4b; }
-        .btn-logout { font-size: 12px; color: var(--accent-red); background: none; border: none; cursor: pointer; text-decoration: underline; margin-top: 15px; font-weight: bold; width: 100%; text-align: center; display: block; }
         
+        /* 🔒 密碼輸入區塊設計 */
+        .lock-area { display: flex; flex-direction: column; gap: 10px; }
+        .btn-lock { background: var(--accent-red); color: white; border: none; padding: 15px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(184, 92, 92, 0.15); transition: opacity 0.2s; }
+        .btn-lock:hover { background: #9c4b4b; }
+        
+        /* 👁️ 密碼遮罩輸入框樣式 */
+        .password-box-wrapper { display: none; background: #faf8f5; border: 1px solid var(--border-color); border-radius: 12px; padding: 15px; box-sizing: border-box; flex-direction: column; gap: 10px; animation: fadeIn 0.2s ease; }
+        .pwd-input-field { padding: 12px; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 16px; text-align: center; outline: none; box-sizing: border-box; width: 100%; letter-spacing: 6px; font-weight: bold; }
+        .pwd-input-field:focus { border-color: var(--accent-red); }
+        .pwd-btn-submit { background: #4a7c59; color: white; border: none; padding: 10px; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+        
+        .btn-logout { font-size: 12px; color: var(--accent-red); background: none; border: none; cursor: pointer; text-decoration: underline; margin-top: 15px; font-weight: bold; width: 100%; text-align: center; display: block; }
         .btn-back-home { display: block; text-align: center; margin-top: 25px; text-decoration: none; color: var(--text-muted); font-size: 13px; font-weight: bold; }
         .btn-back-home:hover { color: #4a7c59; }
 
@@ -39,12 +48,18 @@
             <div class="subtitle">協奏曲音樂創意藝術中心 - 後台核心控制面板</div>
         </div>
 
-        <button id="lockBtn" class="btn-lock" onclick="checkAdminPassword()">
-            <span>🔒 點擊解鎖密碼，開啟行政管理功能</span>
-        </button>
+        <div id="lockArea" class="lock-area">
+            <button id="lockBtn" class="btn-lock" onclick="showPasswordInput()">
+                <span>🔒 點擊解鎖密碼，開啟行政管理功能</span>
+            </button>
+            
+            <div id="passwordBoxWrapper" class="password-box-wrapper">
+                <input type="password" id="adminPwdInput" class="pwd-input-field" placeholder="請輸入核權密碼" onkeyup="if(event.key==='Enter') verifyAdminPassword()">
+                <button class="pwd-btn-submit" onclick="verifyAdminPassword()">🔑 送出確認解鎖</button>
+            </div>
+        </div>
 
         <div id="adminPanel" class="admin-panel-content">
-     
             <a href="bulk.html" class="menu-card">
                 <span>📈 CSV / Excel 大批名單匯入</span>
                 <span class="arrow">➔</span>
@@ -58,14 +73,14 @@
                 <span class="arrow">➔</span>
             </a>
 			
-			 <a href="Manage_student.html" class="menu-card highlight">
-			<span>👤 學生名冊維護 (新增/修改)</span>
-			<span class="arrow">➔</span>
-			</a>
-    <a href="Manage_teacher.html" class="menu-card highlight" style="background: #fff9f9; border-color: #f1dddd; color: var(--accent-red);">
-        <span>👨‍🏫 教師團隊維護 (新增/修改/離職)</span>
-        <span class="arrow">➔</span>
-    </a>
+            <a href="Manage_student.html" class="menu-card highlight">
+                <span>👤 學生名冊維護 (新增/修改)</span>
+                <span class="arrow">➔</span>
+            </a>
+            <a href="Manage_teacher.html" class="menu-card highlight" style="background: #fff9f9; border-color: #f1dddd; color: var(--accent-red);">
+                <span>👨‍🏫 教師團隊維護 (新增/修改/離職)</span>
+                <span class="arrow">➔</span>
+            </a>
             <button class="btn-logout" onclick="logoutAdmin()">🔒 安全鎖定並登出後台</button>
         </div>
 
@@ -73,7 +88,7 @@
     </div>
 
     <script>
-        // 🎯 修正核心需求 1：純明碼字串比對，輸入 888 絕對過關，不採用任何隱蔽雜湊
+        // 🎯 修正核心需求 2：精準修改管理員密碼為 888999
         const ADMIN_PASSWORD = "888999"; 
 
         window.onload = function() {
@@ -83,27 +98,43 @@
             }
         };
 
-        function checkAdminPassword() {
-            const input = prompt("🔑 請輸入行政管理中心核權密碼：");
-            if (input === null) return; 
+        // 點擊原解鎖鈕後，轉為展開輸入密碼框
+        function showPasswordInput() {
+            document.getElementById('lockBtn').style.display = 'none';
+            const wrapper = document.getElementById('passwordBoxWrapper');
+            wrapper.style.display = 'flex';
             
-            // 🎯 明碼清除前後空白直接做完美文字比對
+            // 自動聚焦到密碼框，方便行政直接打字
+            document.getElementById('adminPwdInput').focus();
+        }
+
+        // 驗證輸入的密碼
+        function verifyAdminPassword() {
+            const inputField = document.getElementById('adminPwdInput');
+            const input = inputField.value;
+            
             if (input.trim() === ADMIN_PASSWORD) {
                 sessionStorage.setItem('admin_authenticated', 'true');
                 showAdminPanel(true);
+                inputField.value = ""; // 清空欄位
             } else {
                 alert("❌ 密碼錯誤！防護機制拒絕存取。");
+                inputField.value = "";
+                inputField.focus();
             }
         }
 
         function showAdminPanel(isLoggedIn) {
-            const lockBtn = document.getElementById('lockBtn');
+            const lockArea = document.getElementById('lockArea');
             const adminPanel = document.getElementById('adminPanel');
+            
             if (isLoggedIn) {
-                lockBtn.style.display = 'none';
+                lockArea.style.display = 'none';
                 adminPanel.style.display = 'block';
             } else {
-                lockBtn.style.display = 'flex';
+                lockArea.style.display = 'flex';
+                document.getElementById('lockBtn').style.display = 'flex';
+                document.getElementById('passwordBoxWrapper').style.display = 'none';
                 adminPanel.style.display = 'none';
             }
         }
