@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>協奏曲音樂創意藝術中心 - 學生名冊管理 ⚙️</title>
+    <style>
+        :root { --bg-wood: #f7f4ee; --text-dark: #222222; --text-muted: #7e7267; --accent-red: #b85c5c; --accent-update: #cca43b; --border-color: #e5dfd5; }
+        body { font-family: "PingFang TC", sans-serif; background-color: var(--bg-wood); color: var(--text-dark); margin: 0; padding: 20px 16px; display: flex; justify-content: center; align-items: center; min-height: 100vh; box-sizing: border-box; }
+        .container { width: 100%; max-width: 650px; background: #ffffff; padding: 30px 25px; border-radius: 20px; box-shadow: 0 12px 40px rgba(126, 114, 103, 0.1); border: 1px solid var(--border-color); position: relative; }
+        
+        .header-area { text-align: center; margin-bottom: 25px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
+        .title { font-size: 20px; font-weight: 800; color: var(--text-dark); }
+        .subtitle { font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+
+        .management-card { background: #fcfbfa; border: 1px solid var(--border-color); border-radius: 14px; padding: 20px; text-align: left; }
+        .card-title { font-size: 15px; font-weight: bold; border-left: 4px solid var(--accent-red); padding-left: 8px; margin-bottom: 15px; color: var(--text-dark); }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-label { font-size: 13px; font-weight: bold; margin-bottom: 4px; color: var(--text-dark); }
+        .input-field, .select-field { padding: 10px; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 14px; outline: none; background: white; box-sizing: border-box; width: 100%; height: 42px; }
+        .input-field:focus, .select-field:focus { border-color: var(--accent-red); }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+        .btn { flex: 1; padding: 13px; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; text-align: center; color: white; transition: opacity 0.2s; }
+        .btn:hover { opacity: 0.9; }
+        .btn-add { background: #4a7c59; }
+        .btn-update { background: var(--accent-update); }
+        .btn-delete { background: var(--accent-red); }
+
+        .nav-back-btn { display: block; text-align: center; margin-top: 20px; color: var(--text-muted); font-size: 14px; font-weight: bold; text-decoration: underline; }
+        .loading-overlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.9); border-radius: 20px; justify-content: center; align-items: center; font-weight: bold; color: var(--text-dark); z-index: 100; text-align: center; }
+        
+        .tip-box { font-size: 11px; color: var(--text-muted); margin-top: 8px; background: #faf8f5; border: 1px solid var(--border-color); padding: 8px 12px; border-radius: 6px; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="loading-overlay" id="loadingOverlay">⏳ 正在連線雲端資料庫...</div>
+
+        <div class="header-area">
+            <div class="title">🎓 學生名冊智慧維護中心</div>
+            <div class="subtitle">協奏曲音樂創意藝術中心 — Students 資料庫</div>
+        </div>
+
+        <div class="management-card">
+            <div class="card-title">學生資料建立與修改</div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">學生姓名 (輸入可引導下拉選單)</label>
+                    <input type="text" id="s_name" class="input-field" list="student_datalist" placeholder="例如：王小名" oninput="handleNameInput(this.value)">
+                    <datalist id="student_datalist">
+                        </datalist>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">出生年月日 (格式：YYYY/MM/DD)</label>
+                    <input type="text" id="s_birthday" class="input-field" placeholder="例如：2020/05/16">
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">家長電話 (parent_phone)</label>
+                    <input type="text" id="s_phone" class="input-field" placeholder="例如：0937123451">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">所屬校區 (campus)</label>
+                    <select id="s_campus" class="select-field">
+                        <option value="板橋校區">板橋校區</option>
+                        <option value="府中校區">府中校區</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group" style="grid-column: span 2;">
+                    <label class="form-label">指派負責老師 (teacher_id)</label>
+                    <select id="s_teacher" class="select-field">
+                        <option value="">-- 請選擇負責教師 --</option>
+                        </select>
+                </div>
+            </div>
+
+            <div class="tip-box">
+                💡 <b>行政快捷指引：</b><br>
+                1. <b>【全新全新建立】</b>：直接打入新學生的姓名、生日、電話、校區、老師，接著點擊綠色「➕ 新增學生」按。<br>
+                2. <b>【更新舊生 / 刪除舊生】</b>：直接在姓名框點兩下或打字，<b>從下拉選單選取學生</b>，系統將自動秒速把該生目前存在雲端的生日、電話、校區與老師自動代入欄位。
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-add" onclick="createNewStudent()">➕ 新增學生資料</button>
+                <button class="btn btn-update" onclick="updateExistStudent()">💾 儲存修改資料</button>
+                <button class="btn btn-delete" onclick="deleteStudent()">🗑️ 徹底刪除此學生</button>
+            </div>
+        </div>
+
+        <a href="admin.html" class="nav-back-btn">⬅️ 返回行政櫃檯功能選單</a>
+    </div>
+
+    <script>
+        const BASE_API = "https://sheetdb.io/api/v1/o4d05pa1y7d9o";
+        let localStudentsCached = []; // 用於快取雲端抓下來的學生完整清單
+
+        window.onload = async function() {
+            if (sessionStorage.getItem('admin_authenticated') !== 'true') {
+                alert("⚠️ 您尚未通過行政密碼核權，請回到主選單解鎖！");
+                window.location.href = "admin.html";
+                return;
+            }
+            toggleOverlay(true);
+            await fetchTeachersList(); // 先把指派老師的下拉選單準備好
+            await refreshStudentsCache(); // 再下載學生名單建立智慧選單
+            toggleOverlay(false);
+        };
+
+        function toggleOverlay(status) {
+            document.getElementById('loadingOverlay').style.display = status ? 'flex' : 'none';
+        }
+
+        // 👨‍🏫 載入雲端在職老師清單至指派選單
+        async function fetchTeachersList() {
+            try {
+                const response = await fetch(`${BASE_API}?sheet=Teachers`);
+                const data = await response.json();
+                const selectElement = document.getElementById('s_teacher');
+                
+                // 排除離職老師，只顯示在職的
+                data.forEach(t => {
+                    if (t.status !== "離職") {
+                        const opt = document.createElement('option');
+                        opt.value = t.teacher_id;
+                        opt.textContent = `${t.teacher_id} - ${t.teacher_name}`;
+                        selectElement.appendChild(opt);
+                    }
+                });
+            } catch (e) {
+                console.error("載入教師選單失敗", e);
+            }
+        }
+
+        // 🔄 從雲端抓取最新學生清單並塞入 Datalist
+        async function refreshStudentsCache() {
+            try {
+                const response = await fetch(`${BASE_API}?sheet=Students&_=${Date.now()}`);
+                localStudentsCached = await response.json();
+                
+                const datalist = document.getElementById('student_datalist');
+                datalist.innerHTML = ""; // 清空舊的
+                
+                // 將每個學生姓名放進下拉清單
+                localStudentsCached.forEach(student => {
+                    if (student.student_name) {
+                        const opt = document.createElement('option');
+                        opt.value = student.student_name;
+                        // 提示副標題顯示校區，方便區分同名同姓
+                        opt.textContent = `(${student.campus || '未設校區'})`; 
+                        datalist.appendChild(opt);
+                    }
+                });
+            } catch (e) {
+                console.error("快取學生名單失敗", e);
+            }
+        }
+
+        // 💡 關鍵智慧互動：當行政打字或選取名字時，檢查是否為現有舊學生
+        function handleNameInput(inputValue) {
+            // 在快取庫中尋找有沒有完全符合此姓名的舊生
+            const matchedStudent = localStudentsCached.find(s => s.student_name === inputValue.trim());
+            
+            if (matchedStudent) {
+                // 精準命中舊生！自動幫行政人員將欄位填滿
+                document.getElementById('s_birthday').value = matchedStudent.birthday || "";
+                document.getElementById('s_phone').value = matchedStudent.parent_phone || "";
+                if (matchedStudent.campus) {
+                    document.getElementById('s_campus').value = matchedStudent.campus;
+                }
+                if (matchedStudent.teacher_id) {
+                    document.getElementById('s_teacher').value = matchedStudent.teacher_id;
+                }
+            }
+        }
+
+        // ➕ 功能：全新新增學生 (POST)
+        async function createNewStudent() {
+            const name = document.getElementById('s_name').value.trim();
+            const birthday = document.getElementById('s_birthday').value.trim();
+            const phone = document.getElementById('s_phone').value.trim();
+            const campus = document.getElementById('s_campus').value;
+            const teacherId = document.getElementById('s_teacher').value;
+
+            if (!name) return alert("⚠️ 請輸入學生姓名！");
+            if (!birthday) return alert("⚠️ 請填寫出生年月日！");
+            if (!teacherId) return alert("⚠️ 請指定一位負責老師！");
+
+            // 防呆：建立唯一的 student_id 格式： 姓名 + 生日不含斜線 (例如：王小名20200516)
+            const cleanBirthday = birthday.replace(/[^0-9]/g, "");
+            const generatedStudentId = name + cleanBirthday;
+
+            // 檢查是否重複建立
+            if (localStudentsCached.some(s => s.student_id === generatedStudentId)) {
+                return alert(`⚠️ 學生【${name}】已被建立過！如要修改資料請直接點選『儲存修改』。`);
+            }
+
+            toggleOverlay(true);
+            const payload = {
+                data: [{
+                    student_id: generatedStudentId,
+                    student_name: name,
+                    birthday: birthday,
+                    parent_phone: phone,
+                    teacher_id: teacherId,
+                    campus: campus,
+                    points: 0 // 新學生預設 0 點
+                }]
+            };
+
+            try {
+                const response = await fetch(`${BASE_API}?sheet=Students`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (response.ok) {
+                    alert(`🎉 新學生【${name}】已成功建立，並派案給指定老師！`);
+                    clearForm();
+                    await refreshStudentsCache(); // 重新整理下拉快取庫
+                } else { throw new Error("試算表核心拒絕寫入"); }
+            } catch (e) {
+                alert(`❌ 新增失敗：${e.message}`);
+            } finally { toggleOverlay(false); }
+        }
+
+        // 💾 功能：修改現有學生 (PUT)
+        async function updateExistStudent() {
+            const name = document.getElementById('s_name').value.trim();
+            const birthday = document.getElementById('s_birthday').value.trim();
+            const phone = document.getElementById('s_phone').value.trim();
+            const campus = document.getElementById('s_campus').value;
+            const teacherId = document.getElementById('s_teacher').value;
+
+            if (!name) return alert("⚠️ 請在姓名欄位選取您欲修改的學生！");
+
+            // 先找出原來的 student_id
+            const matchedStudent = localStudentsCached.find(s => s.student_name === name);
+            if (!matchedStudent) return alert(`❌ 系統中找不到名為【${name}】的學生，請確認是否為新學生？`);
+
+            if (!confirm(`您確定要更新學生【${name}】的在校基本資料嗎？`)) return;
+
+            toggleOverlay(true);
+            const updateData = {
+                birthday: birthday,
+                parent_phone: phone,
+                campus: campus,
+                teacher_id: teacherId
+            };
+
+            const url = `${BASE_API}/student_id/${encodeURIComponent(matchedStudent.student_id)}?sheet=Students`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: updateData })
+                });
+                
+                const result = await response.json();
+                if (response.ok && result.updated && result.updated > 0) {
+                    alert(`💾 學生【${name}】的學籍資料已在雲端同步更新成功！`);
+                    clearForm();
+                    await refreshStudentsCache();
+                } else { throw new Error("找不到對應的變更目標"); }
+            } catch (e) {
+                alert(`❌ 修改失敗：${e.message}`);
+            } finally { toggleOverlay(false); }
+        }
+
+        // 🗑️ 功能：刪除學生 (DELETE)
+        async function deleteStudent() {
+            const name = document.getElementById('s_name').value.trim();
+            if (!name) return alert("⚠️ 請輸入或選取欲刪除的學生姓名！");
+
+            const matchedStudent = localStudentsCached.find(s => s.student_name === name);
+            if (!matchedStudent) return alert(`❌ 找不到名為【${name}】的學生，無法執行刪除。`);
+
+            // 高階防呆確認
+            if (!confirm(`⚠️ 警報：您確定要將學生【${name}】從系統中「徹底移除」嗎？\n移除後該生累積的點數與紀錄將化為烏有！`)) return;
+
+            toggleOverlay(true);
+            const url = `${BASE_API}/student_id/${encodeURIComponent(matchedStudent.student_id)}?sheet=Students`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                const result = await response.json();
+                if (response.ok && result.deleted && result.deleted > 0) {
+                    alert(`🗑️ 學生【${name}】的所有檔案已從雲端正式註銷！`);
+                    clearForm();
+                    await refreshStudentsCache();
+                } else { throw new Error("刪除指令未生效"); }
+            } catch (e) {
+                alert(`❌ 刪除失敗：${e.message}`);
+            } finally { toggleOverlay(false); }
+        }
+
+        function clearForm() {
+            document.getElementById('s_name').value = "";
+            document.getElementById('s_birthday').value = "";
+            document.getElementById('s_phone').value = "";
+            document.getElementById('s_campus').selectedIndex = 0;
+            document.getElementById('s_teacher').selectedIndex = 0;
+        }
+    </script>
+</body>
+</html>

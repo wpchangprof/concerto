@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>協奏曲音樂創意藝術中心 - 老師名冊管理 ⚙️</title>
+    <style>
+        :root { --bg-wood: #f7f4ee; --text-dark: #222222; --text-muted: #7e7267; --accent-red: #b85c5c; --accent-update: #cca43b; --border-color: #e5dfd5; }
+        body { font-family: "PingFang TC", sans-serif; background-color: var(--bg-wood); color: var(--text-dark); margin: 0; padding: 20px 16px; display: flex; justify-content: center; align-items: center; min-height: 100vh; box-sizing: border-box; }
+        .container { width: 100%; max-width: 600px; background: #ffffff; padding: 30px 25px; border-radius: 20px; box-shadow: 0 12px 40px rgba(126, 114, 103, 0.1); border: 1px solid var(--border-color); position: relative; }
+        
+        .header-area { text-align: center; margin-bottom: 25px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
+        .title { font-size: 20px; font-weight: 800; color: var(--text-dark); }
+        .subtitle { font-size: 13px; color: var(--text-muted); margin-top: 5px; }
+
+        .management-card { background: #fcfbfa; border: 1px solid var(--border-color); border-radius: 14px; padding: 20px; text-align: left; }
+        .card-title { font-size: 15px; font-weight: bold; border-left: 4px solid var(--accent-red); padding-left: 8px; margin-bottom: 15px; color: var(--text-dark); }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-label { font-size: 13px; font-weight: bold; margin-bottom: 4px; color: var(--text-dark); }
+        .input-field, .select-field { padding: 10px; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 14px; outline: none; background: white; box-sizing: border-box; width: 100%; height: 42px; }
+        .input-field:focus, .select-field:focus { border-color: var(--accent-red); }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+        .btn { flex: 1; padding: 13px; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; text-align: center; color: white; transition: opacity 0.2s; }
+        .btn:hover { opacity: 0.9; }
+        .btn-add { background: #4a7c59; }
+        .btn-update { background: var(--accent-update); }
+        .btn-leave { background: #6b7280; }
+
+        .nav-back-btn { display: block; text-align: center; margin-top: 20px; color: var(--text-muted); font-size: 14px; font-weight: bold; text-decoration: underline; }
+        .loading-overlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.9); border-radius: 20px; justify-content: center; align-items: center; font-weight: bold; color: var(--text-dark); z-index: 100; text-align: center; }
+        
+        .tip-box { font-size: 11px; color: var(--text-muted); margin-top: 8px; background: #faf8f5; border: 1px solid var(--border-color); padding: 8px 12px; border-radius: 6px; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="loading-overlay" id="loadingOverlay">⏳ 正在與雲端同步中...</div>
+
+        <div class="header-area">
+            <div class="title">👨‍🏫 教師團隊維護管理中心</div>
+            <div class="subtitle">協奏曲音樂創意藝術中心 — Teachers 資料庫</div>
+        </div>
+
+        <div class="management-card">
+            <div class="card-title">教師資料維護</div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">教師代號 (自動計算 T0+流水號)</label>
+                    <input type="text" id="t_id" class="input-field" placeholder="正在載入最新編號...">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">教師姓名</label>
+                    <input type="text" id="t_name" class="input-field" placeholder="例如：張偉斌">
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">登入密碼 (留空代表讓老師下次自訂)</label>
+                    <input type="text" id="t_pwd" class="input-field" placeholder="新老師不設請留空">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">所屬主要校區 (campus)</label>
+                    <select id="t_campus" class="select-field">
+                        <option value="板橋校區">板橋校區</option>
+                        <option value="府中校區">府中校區</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group" style="grid-column: span 2;">
+                    <label class="form-label">在職狀態 (status)</label>
+                    <select id="t_status" class="select-field">
+                        <option value="在職">🟢 在職中</option>
+                        <option value="離職">🚫 離職 / 停權</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="tip-box">
+                💡 <b>智慧行政指引：</b><br>
+                1. <b>【全新新增】</b>：系統自動推算最新 <b>T0+流水號</b>，填寫姓名、選擇校區即可點綠色按鈕。密碼留空，老師下次登入時便可自行設定。<br>
+                2. <b>【舊資料修改】</b>：請在左上方輸入要修改的舊代號（例如：T01），填入要更新的內容，並點選黃色按鈕。
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-add" onclick="createNewTeacher()">➕ 新增教師成員</button>
+                <button class="btn btn-update" onclick="updateExistTeacher()">💾 儲存教師修改</button>
+                <button class="btn btn-leave" onclick="setTeacherResigned()">🚫 一鍵登記此教師離職</button>
+            </div>
+        </div>
+
+        <a href="admin.html" class="nav-back-btn">⬅️ 返回行政櫃檯功能選單</a>
+    </div>
+
+    <script>
+        const BASE_API = "https://sheetdb.io/api/v1/o4d05pa1y7d9o";
+        let nextGeneratedId = ""; 
+
+        window.onload = function() {
+            if (sessionStorage.getItem('admin_authenticated') !== 'true') {
+                alert("⚠️ 您尚未通過行政密碼核權，請回到主選單解鎖！");
+                window.location.href = "admin.html";
+                return;
+            }
+            fetchLatestTeacherId();
+        };
+
+        function toggleOverlay(status) {
+            document.getElementById('loadingOverlay').style.display = status ? 'flex' : 'none';
+        }
+
+        // 自動抓取雲端目前最大編號並以 T0 + 流水號格式產出
+        async function fetchLatestTeacherId() {
+            try {
+                const response = await fetch(`${BASE_API}?sheet=Teachers&_=${Date.now()}`);
+                const data = await response.json();
+                
+                let maxNum = 0;
+                data.forEach(t => {
+                    if (t.teacher_id) {
+                        const num = parseInt(t.teacher_id.toString().replace(/[^0-9]/g, ""), 10);
+                        if (!isNaN(num) && num > maxNum) {
+                            maxNum = num;
+                        }
+                    }
+                });
+
+                const nextNum = maxNum + 1;
+                nextGeneratedId = "T" + (nextNum < 10 ? "0" + nextNum : nextNum);
+                
+                const idInput = document.getElementById('t_id');
+                idInput.value = nextGeneratedId;
+                idInput.placeholder = nextGeneratedId;
+            } catch (e) {
+                console.error("無法自動計算最新教師代號", e);
+                document.getElementById('t_id').placeholder = "例如：T014";
+            }
+        }
+
+        // ➕ 新增教師功能 (POST)
+        async function createNewTeacher() {
+            const name = document.getElementById('t_name').value.trim();
+            const pwd = document.getElementById('t_pwd').value.trim(); 
+            const campus = document.getElementById('t_campus').value;
+            const status = document.getElementById('t_status').value;
+            
+            const finalId = nextGeneratedId || document.getElementById('t_id').value.trim().toUpperCase();
+
+            if (!finalId) return alert("⚠️ 無法取得有效的教師代號，請重新整理網頁！");
+            if (!name) return alert("⚠️ 請填寫教師姓名！");
+
+            toggleOverlay(true);
+            const payload = { 
+                data: [{ 
+                    teacher_id: finalId, 
+                    teacher_name: name, 
+                    password: pwd, 
+                    campus: campus,
+                    status: status 
+                }] 
+            };
+
+            try {
+                const response = await fetch(`${BASE_API}?sheet=Teachers`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (response.ok) {
+                    alert(`🎉 全新老師【${name}】已成功建立！\n指派教師代號為：${finalId}`);
+                    clearForm();
+                    await fetchLatestTeacherId(); 
+                } else { throw new Error("雲端試算表拒絕寫入"); }
+            } catch (e) {
+                alert(`❌ 新增失敗：${e.message}`);
+            } finally { toggleOverlay(false); }
+        }
+
+        // 💾 修改教師功能 (PUT)
+        async function updateExistTeacher() {
+            const id = document.getElementById('t_id').value.trim().toUpperCase();
+            const name = document.getElementById('t_name').value.trim();
+            const pwd = document.getElementById('t_pwd').value.trim();
+            const campus = document.getElementById('t_campus').value;
+            const status = document.getElementById('t_status').value;
+
+            if (!id) return alert("⚠️ 請在左上方輸入您想要「修改哪位老師的教師代號」（例如：T01）！");
+            if (!name) return alert("⚠️ 請填寫教師姓名以供比對校正！");
+
+            toggleOverlay(true);
+            
+            const updateData = { 
+                teacher_name: name, 
+                campus: campus,
+                status: status 
+            };
+            
+            if (pwd) { updateData.password = pwd; }
+
+            const url = `${BASE_API}/teacher_id/${encodeURIComponent(id)}?sheet=Teachers`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: updateData })
+                });
+                
+                const result = await response.json();
+                if (response.ok && result.updated && result.updated > 0) {
+                    alert(`💾 老師【${name}】(代號: ${id}) 的雲端資料已成功更新！`);
+                    clearForm();
+                    await fetchLatestTeacherId();
+                } else { 
+                    throw new Error(`在雲端找不到代號為【${id}】的老師，請確認代號是否正確。`); 
+                }
+            } catch (e) {
+                alert(`❌ 修改失敗：\n${e.message}`);
+            } finally { toggleOverlay(false); }
+        }
+
+        // 🚫 🌟 升級版：一鍵登記離職功能 (可智慧抓取並顯示名字防呆)
+        async function setTeacherResigned() {
+            const id = document.getElementById('t_id').value.trim().toUpperCase();
+            if (!id) return alert("⚠️ 請先在左上方輸入要辦理離職的「教師代號」（例如：T01）");
+
+            toggleOverlay(true);
+            
+            try {
+                // 1. 先去雲端撈取此代號，以查出老師的名字
+                const checkUrl = `${BASE_API}/search?teacher_id=${encodeURIComponent(id)}&sheet=Teachers`;
+                const checkResponse = await fetch(checkUrl);
+                const checkResult = await checkResponse.json();
+                
+                let targetName = "";
+                if (checkResponse.ok && checkResult && checkResult.length > 0) {
+                    targetName = checkResult[0].teacher_name || "未設定姓名";
+                } else {
+                    toggleOverlay(false);
+                    return alert(`❌ 在雲端找不到代號為【${id}】的老師，請重新確認！`);
+                }
+
+                // 2. 🌟 關卡防呆：明確秀出代號與抓到的老師名字
+                toggleOverlay(false); // 暫時關閉遮罩讓 confirm 跳出
+                if (!confirm(`確定要將教師：${id}【${targetName}】在雲端試算表登記為「離職」狀態嗎？`)) return;
+                toggleOverlay(true); // 繼續處理
+
+                // 3. 送出變更
+                const url = `${BASE_API}/teacher_id/${encodeURIComponent(id)}?sheet=Teachers`;
+                const response = await fetch(url, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: { status: "離職" } })
+                });
+                
+                const result = await response.json();
+                if (response.ok && result.updated && result.updated > 0) {
+                    alert(`🚫 老師【${targetName}】(代號: ${id}) 已成功變更為離職狀態！`);
+                    document.getElementById('t_status').value = "離職";
+                    clearForm();
+                    await fetchLatestTeacherId();
+                } else { throw new Error("寫入離職狀態失敗"); }
+            } catch (e) {
+                alert(`❌ 離職登記失敗：${e.message}`);
+            } finally { toggleOverlay(false); }
+        }
+
+        function clearForm() {
+            document.getElementById('t_name').value = "";
+            document.getElementById('t_pwd').value = "";
+            document.getElementById('t_campus').selectedIndex = 0;
+            document.getElementById('t_status').selectedIndex = 0;
+        }
+    </script>
+</body>
+</html>

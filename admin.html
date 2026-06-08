@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>協奏曲音樂創意藝術中心 - 行政櫃檯大本營 💼</title>
     <style>
-        :root { --bg-wood: #f7f4ee; --text-dark: #222222; --text-muted: #7e7267; --accent-red: #b85c5c; --border-color: #e5dfd5; }
+        :root { --bg-wood: #f7f4ee; --text-dark: #222222; --text-muted: #7e7267; --accent-red: #b85c5c; --border-color: #e5dfd5; --accent-blue: #4a7c59; }
         body { font-family: "PingFang TC", sans-serif; background-color: var(--bg-wood); color: var(--text-dark); margin: 0; padding: 20px 16px; display: flex; justify-content: center; align-items: center; min-height: 100vh; box-sizing: border-box; }
         .container { width: 100%; max-width: 500px; background: #ffffff; padding: 30px 25px; border-radius: 20px; box-shadow: 0 12px 40px rgba(126, 114, 103, 0.1); border: 1px solid var(--border-color); position: relative; }
         
@@ -13,13 +13,13 @@
         .title { font-size: 22px; font-weight: 800; color: var(--accent-red); }
         .subtitle { font-size: 13px; color: var(--text-muted); margin-top: 5px; }
 
-        /* 行政按鈕卡片樣式 */
         .menu-card { display: flex; justify-content: space-between; align-items: center; background: #fffdfd; padding: 16px 20px; border-radius: 12px; border: 1.5px solid #f1e4e4; text-decoration: none; color: var(--text-dark); margin-bottom: 14px; font-weight: 700; transition: all 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.01); }
         .menu-card:hover { border-color: var(--accent-red); transform: translateY(-1px); box-shadow: 0 6px 12px rgba(0,0,0,0.04); }
+        .menu-card.highlight { background: #f4faf6; border-color: #cce3d1; color: var(--accent-blue); }
+        .menu-card.highlight:hover { border-color: var(--accent-blue); }
         .arrow { color: var(--text-muted); transition: transform 0.2s; }
         .menu-card:hover .arrow { transform: translateX(3px); color: var(--text-dark); }
 
-        /* 密碼解鎖介面 */
         .admin-panel-content { display: none; animation: fadeIn 0.3s ease; }
         .btn-lock { background: var(--accent-red); color: white; border: none; padding: 15px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(184, 92, 92, 0.15); }
         .btn-lock:hover { background: #9c4b4b; }
@@ -44,22 +44,28 @@
         </button>
 
         <div id="adminPanel" class="admin-panel-content">
-            
+     
             <a href="bulk.html" class="menu-card">
                 <span>📈 CSV / Excel 大批名單匯入</span>
                 <span class="arrow">➔</span>
             </a>
-
             <a href="redeem.html" class="menu-card">
                 <span>🎁 櫃檯實體禮品兌換 (扣點系統)</span>
                 <span class="arrow">➔</span>
             </a>
-
             <a href="stats.html" class="menu-card">
                 <span>🏆 各校區學生點數榮譽排行榜</span>
                 <span class="arrow">➔</span>
             </a>
-
+			
+			 <a href="Manage_student.html" class="menu-card highlight">
+			<span>👤 學生名冊維護 (新增/修改)</span>
+			<span class="arrow">➔</span>
+			</a>
+    <a href="Manage_teacher.html" class="menu-card highlight" style="background: #fff9f9; border-color: #f1dddd; color: var(--accent-red);">
+        <span>👨‍🏫 教師團隊維護 (新增/修改/離職)</span>
+        <span class="arrow">➔</span>
+    </a>
             <button class="btn-logout" onclick="logoutAdmin()">🔒 安全鎖定並登出後台</button>
         </div>
 
@@ -67,10 +73,9 @@
     </div>
 
     <script>
-        // 設定您的行政管理密碼
+        // 🎯 修正核心需求 1：純明碼字串比對，輸入 888 絕對過關，不採用任何隱蔽雜湊
         const ADMIN_PASSWORD = "888"; 
 
-        // 智慧記憶體：開啟網頁時，如果今天已經打過密碼了，就直接秒速解鎖
         window.onload = function() {
             const isAuthed = sessionStorage.getItem('admin_authenticated');
             if (isAuthed === 'true') {
@@ -78,13 +83,12 @@
             }
         };
 
-        // 驗證密碼邏輯
         function checkAdminPassword() {
             const input = prompt("🔑 請輸入行政管理中心核權密碼：");
             if (input === null) return; 
             
-            if (input === ADMIN_PASSWORD) {
-                // 將解鎖狀態紀錄在瀏覽器分頁記憶體中
+            // 🎯 明碼清除前後空白直接做完美文字比對
+            if (input.trim() === ADMIN_PASSWORD) {
                 sessionStorage.setItem('admin_authenticated', 'true');
                 showAdminPanel(true);
             } else {
